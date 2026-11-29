@@ -259,37 +259,29 @@ void input_update(hhc_player *p)
                 p->menu_state = 0;
                 gui_cursor_disable();
             }
-            else if (p->menu_state != STATE_PLAYER_MENU_INVENTORY_SURVIVAL && !state_menu_depth)
+            else if (p->menu_state != STATE_PLAYER_MENU_INVENTORY_SURVIVAL)
             {
-                state_menu_depth = 1;
-                p->menu_state = STATE_PLAYER_MENU_INVENTORY_SURVIVAL;
-                gui_cursor_enable();
-            }
+                if (state_menu_depth)
+                {
+                    --state_menu_depth;
+                }
+                else
+                {
+                    ++state_menu_depth;
+                    p->menu_state = STATE_PLAYER_MENU_INVENTORY_SURVIVAL;
+                    gui_cursor_enable();
+                }
 
-            if (p->menu_state != STATE_PLAYER_MENU_INVENTORY_SURVIVAL && state_menu_depth)
-                --state_menu_depth;
+                if (!state_menu_depth)
+                    gui_cursor_disable();
+            }
         }
 
         /* ---- miscellaneous ----------------------------------------------- */
 
         if (fsl_is_key_press(bind_pause))
         {
-            core.request.menu_back = TRUE;
-
-            if (!state_menu_depth)
-            {
-                ++state_menu_depth;
-                menu_index_curr = MENU_GAME_PAUSE;
-                p->menu_state = 0;
-                gui_cursor_enable();
-            }
-            else
-                --state_menu_depth;
-
-            if (!state_menu_depth)
-            {
-                gui_cursor_disable();
-            }
+            gui_request_menu_back();
         }
 
         if (fsl_is_key_press(bind_toggle_hud))

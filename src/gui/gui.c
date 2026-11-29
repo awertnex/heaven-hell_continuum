@@ -189,6 +189,27 @@ void gui_cursor_center(void)
     cursor_center_internal;
 }
 
+void gui_request_menu_back(void)
+{
+    core.request.menu_back = TRUE;
+}
+
+void gui_menu_back_request_respond(void)
+{
+    core.request.menu_back = FALSE;
+
+    if (state_menu_depth)
+        --state_menu_depth;
+    else
+    {
+        ++state_menu_depth;
+        gui_cursor_enable();
+    }
+
+    if (!state_menu_depth)
+        gui_cursor_disable();
+}
+
 void gui_start_ui_items(v2i32 render_size)
 {
     glUseProgram(ui_item_data_internal.shader.asset.id);

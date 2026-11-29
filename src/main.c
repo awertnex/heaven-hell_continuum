@@ -1035,10 +1035,8 @@ section_menu_pause:
 
         if (core.request.menu_back)
         {
-            core.request.menu_back = FALSE;
-
+            gui_menu_back_request_respond();
             core.flag.paused = FALSE;
-            gui_cursor_enable();
             goto section_gameplay;
         }
     }
@@ -1060,7 +1058,7 @@ section_gameplay:
 
         if (core.request.menu_back)
         {
-            core.request.menu_back = FALSE;
+            gui_menu_back_request_respond();
             core.flag.paused = TRUE;
             goto section_menu_pause;
         }

@@ -62,29 +62,26 @@ void gui_menus_init(v2i32 render_size)
 
 void ui_button_init_func(fsl_ui_element *element, fsl_ui_event_func click_func)
 {
-    fsl_ui_element_button *button = (fsl_ui_element_button*)element;
     fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
 
-    fsl_ui_element_type_set(button, FSL_UI_ELEMENT_TYPE_BUTTON);
-    fsl_ui_element_texture_set(button, &texture_p[TEXTURE_BUTTON]);
-    fsl_ui_element_uv_set(button, 0, 0, 16, 16);
-    fsl_ui_element_9_slice_set(button, TRUE, 8);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_ENTER, ui_button_enter_func, NULL);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_LEAVE, ui_button_leave_func, NULL);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_CLICK, click_func, NULL);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_RELEASE, ui_button_release_func, NULL);
+    fsl_ui_element_type_set(element, FSL_UI_ELEMENT_TYPE_BUTTON);
+    fsl_ui_element_texture_set(element, &texture_p[TEXTURE_BUTTON]);
+    fsl_ui_element_uv_set(element, 0, 0, 16, 16);
+    fsl_ui_element_9_slice_set(element, TRUE, 8);
+    fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_ENTER, ui_button_enter_func, NULL);
+    fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_LEAVE, ui_button_leave_func, NULL);
+    fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_CLICK, click_func, NULL);
+    fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_RELEASE, ui_button_release_func, NULL);
 }
 
 void ui_button_update_func(fsl_ui_element *element, i32 pos_x, i32 pos_y,
         i32 size_x, i32 size_y, i32 align_x, i32 align_y)
 {
-    fsl_ui_element_button *button = (fsl_ui_element_button*)element;
-
-    fsl_ui_element_position_set(button, render->size.x / 2, render->size.y / 2,
+    fsl_ui_element_position_set(element, render->size.x / 2, render->size.y / 2,
             0, 0, pos_x, pos_y);
-    fsl_ui_element_size_set(button, 0, 0, size_x, size_y);
-    fsl_ui_element_scale_set(button, settings.gui_scale, settings.gui_scale);
-    fsl_ui_element_alignment_set(button, align_x, align_y);
+    fsl_ui_element_size_set(element, 0, 0, size_x, size_y);
+    fsl_ui_element_scale_set(element, settings.gui_scale, settings.gui_scale);
+    fsl_ui_element_alignment_set(element, align_x, align_y);
 }
 
 void gui_menu_title_update(v2i32 render_size)
