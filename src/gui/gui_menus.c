@@ -425,7 +425,6 @@ void gui_menu_open_request_respond(void)
             gui_menu_stack_push_internal(menu_id);
             core.flag.paused = TRUE;
             core.flag.world_loaded = FALSE;
-            core.flag.hud = FALSE;
             use_cursor = TRUE;
             break;
 

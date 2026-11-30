@@ -406,7 +406,7 @@ static void draw_hud(void)
                 FSL_SEC2NSEC / SET_TEXT_REFRESH_INTERVAL, render->time))
         settings.fps = 1 / render->time_delta_f;
 
-    if (!core.flag.hud)
+    if (!core.flag.hud || !core.flag.world_loaded)
         goto skip_hud_draw;
 
     if (!core.flag.debug)
@@ -710,6 +710,11 @@ static void draw_menus(void)
     fsl_asset_metadata metadata = {0};
     u16 block_id = 0;
 
+    if (settings.anti_aliasing)
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD_MSAA].fbo);
+    else
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD].fbo);
+
     fsl_ui_start(TRUE);
     draw_hud();
 
@@ -1001,14 +1006,14 @@ int main(int argc, char **argv)
     gui_request_menu_open(MENU_ID_WORLD_LOAD);
 #endif /* MODE_INTERNAL_SKIP_TITLE_MENU */
 
+    core.flag.hud = TRUE;
+
     while (fsl_engine_is_running(&callback_framebuffer_size))
     {
         input_update(&player);
 
         if (core.flag.world_loaded)
-        {
             world_update(&player);
-        }
         draw_everything();
 
         super_debugger_draw(render->size);
