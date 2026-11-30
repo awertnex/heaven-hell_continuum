@@ -7,7 +7,7 @@
 #include "deps/fossil/shaders/shader_types.h"
 
 #include "chunking/chunking.h"
-#include "gui/gui.h"
+#include "gui/gui_menus.h"
 
 #include "h/main.h"
 #include "h/assets.h"
@@ -227,7 +227,7 @@ void input_update(hhc_player *p)
 
         /* ---- gameplay ---------------------------------------------------- */
 
-        if (p->hit.hit && !p->menu_state && !core.flag.super_debug)
+        if (p->hit.hit && !gui_menu_id_get() && !core.flag.super_debug)
         {
             if (fsl_is_mouse_press(bind_attack_or_destroy))
             {
@@ -252,37 +252,12 @@ void input_update(hhc_player *p)
         }
 
         if (fsl_is_key_press(bind_inventory))
-        {
-            if (p->menu_state == STATE_PLAYER_MENU_INVENTORY_SURVIVAL && state_menu_depth == 1)
-            {
-                state_menu_depth = 0;
-                p->menu_state = 0;
-                gui_cursor_disable();
-            }
-            else if (p->menu_state != STATE_PLAYER_MENU_INVENTORY_SURVIVAL)
-            {
-                if (state_menu_depth)
-                {
-                    --state_menu_depth;
-                }
-                else
-                {
-                    ++state_menu_depth;
-                    p->menu_state = STATE_PLAYER_MENU_INVENTORY_SURVIVAL;
-                    gui_cursor_enable();
-                }
-
-                if (!state_menu_depth)
-                    gui_cursor_disable();
-            }
-        }
+            gui_request_menu_open(MENU_ID_INVENTORY);
 
         /* ---- miscellaneous ----------------------------------------------- */
 
         if (fsl_is_key_press(bind_pause))
-        {
-            gui_request_menu_back();
-        }
+            gui_request_menu_open(MENU_ID_PAUSE);
 
         if (fsl_is_key_press(bind_toggle_hud))
             core.flag.hud ^= 1;

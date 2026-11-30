@@ -20,18 +20,6 @@
 #include <stdio.h>
 #include <math.h>
 
-#define cursor_enable_internal glfwSetInputMode(render->window, \
-        GLFW_CURSOR, GLFW_CURSOR_NORMAL)
-
-#define cursor_disable_internal glfwSetInputMode(render->window, \
-        GLFW_CURSOR, GLFW_CURSOR_DISABLED)
-
-#define cursor_center_internal \
-    do { \
-        glfwSetCursorPos(render->window, render->size.x / 2.0f, render->size.y / 2.0f); \
-        fsl_request_mouse_delta_skip(); \
-    } while (0)
-
 #define UI_ITEM_PITCH -25.0f
 #define UI_ITEM_YAW 50.0f
 #define UI_ITEM_SCALE 16.0f
@@ -45,11 +33,6 @@ struct /* ui_item_data_internal */
     f64 camera_distance;
 } ui_item_data_internal = {0};
 
-u32 menu_index_curr = 0;
-u32 menu_layer[5] = {0};
-u32 state_menu_depth = 0;
-b8 is_menu_ready;
-u32 buttons[BTN_COUNT];
 fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT] = {0};
 
 u32 gui_init(v2i32 render_size)
@@ -87,15 +70,7 @@ u32 gui_init(v2i32 render_size)
 
     ui_item_data_internal.camera_distance = 3.0;
 
-    /*
-    game_menu_pos = setting.render_size.y / 3; // TODO: figure this out
-    menu_index_curr = MENU_TITLE;
-     */
-
-    while (button_count--)
-        buttons[button_count] = 0;
-
-    gui_menus_init(render_size);
+    gui_menus_init();
     gui_update(render_size);
 
     *GAME_ERR = FSL_ERR_SUCCESS;
@@ -155,59 +130,12 @@ void gui_update(v2i32 render_size)
     fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             settings.gui_scale, settings.gui_scale);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL], 0, 0);
-
-    gui_menu_title_update(render_size);
-    gui_menu_pause_update(render_size);
 }
 
 void gui_free(void)
 {
     fsl_mesh_free(&ui_item_data_internal.mesh_unit_cube);
     fsl_shader_program_free(&ui_item_data_internal.shader);
-}
-
-b8 gui_should_disable_cursor(void);
-
-void gui_cursor_enable(void)
-{
-    cursor_enable_internal;
-    if (!state_menu_depth && !core.flag.menu_open && !core.flag.super_debug)
-        cursor_center_internal;
-}
-
-void gui_cursor_disable(void)
-{
-    if (!state_menu_depth && !core.flag.menu_open && !core.flag.super_debug)
-    {
-        cursor_center_internal;
-        cursor_disable_internal;
-    }
-}
-
-void gui_cursor_center(void)
-{
-    cursor_center_internal;
-}
-
-void gui_request_menu_back(void)
-{
-    core.request.menu_back = TRUE;
-}
-
-void gui_menu_back_request_respond(void)
-{
-    core.request.menu_back = FALSE;
-
-    if (state_menu_depth)
-        --state_menu_depth;
-    else
-    {
-        ++state_menu_depth;
-        gui_cursor_enable();
-    }
-
-    if (!state_menu_depth)
-        gui_cursor_disable();
 }
 
 void gui_start_ui_items(v2i32 render_size)

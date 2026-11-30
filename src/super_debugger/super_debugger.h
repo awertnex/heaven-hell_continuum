@@ -56,7 +56,15 @@ void super_debugger_button_init_func(fsl_ui_element *button, fsl_ui_element *par
 void super_debugger_button_update_func(fsl_ui_element *button, i32 row);
 
 void super_debugger_update(v2i32 render_size);
-void super_debugger_draw(v2i32 render_size, GLuint fbo);
+
+/**
+ *  @brief draw super-debugger.
+ *
+ *  super debugger should draw after everything, it clears internal framebuffer
+ *  and blits directly onto framebuffer 0.
+ */
+void super_debugger_draw(v2i32 render_size);
+
 void super_debugger_panel_config_height_set(b8 logger_panel_is_visible);
 void super_debugger_logger_scroll(i32 delta);
 void super_debugger_gui_scale_set(f32 scale);

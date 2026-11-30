@@ -29,7 +29,8 @@ enum menu_index
     MENU_SETTINGS_AUDIO,
     MENU_SETTINGS_VIDEO,
     MENU_GAME_PAUSE,
-    MENU_DEATH
+    MENU_DEATH,
+    MENU_COUNT
 }; /* menu_index */
 
 enum button_index
@@ -82,11 +83,6 @@ enum button_index
     BTN_ITEM_OUT_3
 }; /* button_index */
 
-extern u32 menu_index_curr;
-extern u32 menu_layer[5];
-extern u32 state_menu_depth;
-extern b8 is_menu_ready;
-extern u32 buttons[BTN_COUNT];
 extern fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT];
 
 /**
@@ -96,25 +92,6 @@ u32 gui_init(v2i32 render_size);
 
 void gui_update(v2i32 render_size);
 void gui_free(void);
-
-void gui_cursor_enable(void);
-void gui_cursor_disable(void);
-void gui_cursor_center(void);
-
-/**
- *  @brief send a menu go-back request.
- *
- *  if menu open, it will go back one level or close if it's the only menu open,
- *  if there's no menu open, pause menu will open.
- */
-void gui_request_menu_back(void);
-
-/**
- *  @brief process a menu go-back request.
- *
- *  @remark send request using function @ref gui_request_menu_back().
- */
-void gui_menu_back_request_respond(void);
 
 /**
  *  @brief bind correct resources to start drawing UI items.

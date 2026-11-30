@@ -125,7 +125,7 @@ void super_debugger_update(v2i32 render_size)
         super_debugger_button_update(&ui_element_sdb_button[i], i);
 }
 
-void super_debugger_draw(v2i32 render_size, GLuint fbo)
+void super_debugger_draw(v2i32 render_size)
 {
     u32 color_setting_on = COLOR_TEXT_ENABLED;
     i32 logger_panel_height =
@@ -134,9 +134,12 @@ void super_debugger_draw(v2i32 render_size, GLuint fbo)
     u32 index = 0;
     i32 i = 0;
 
-    /* ---- configs panel --------------------------------------------------- */
+    if (!core.flag.super_debug)
+        return;
 
-    fsl_ui_start(FALSE);
+    fsl_ui_start(TRUE);
+
+    /* ---- configs panel --------------------------------------------------- */
 
     fsl_ui_element_draw(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG]);
 
@@ -221,7 +224,7 @@ void super_debugger_draw(v2i32 render_size, GLuint fbo)
         fsl_text_render(TRUE, FSL_TEXT_COLOR_SHADOW);
     }
 
-    fsl_fbo_blit(fbo);
+    fsl_fbo_blit(0);
     fsl_ui_stop();
 }
 

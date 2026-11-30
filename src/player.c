@@ -56,7 +56,6 @@ u32 player_init(hhc_player *p, const str *name)
     p->camera_distance = SET_CAMERA_DISTANCE_MAX;
     p->camera_mode = PLAYER_CAMERA_MODE_1ST_PERSON;
 
-    p->menu_state = 0;
     p->hotbar_slots[0].id = BLOCK_GRASS;
     p->hotbar_slots[1].id = BLOCK_DIRT;
     p->hotbar_slots[2].id = BLOCK_STONE;

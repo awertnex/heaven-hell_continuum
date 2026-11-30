@@ -53,6 +53,8 @@ and this project adheres to
 - fix segfault when player flies at blocks at high speed. (it's not collision,
   it's an out-of-bounds access when player dies)
 - player can now interact with blocks beyond world edge.
+- fixed menu navigation bug: menus had lingering state that messed with cursor
+  visibility and menu drawing.
 
 #### security
 - chunk lighting sometimes dips to darkness for a frame when chunks are
