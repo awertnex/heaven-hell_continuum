@@ -23,7 +23,6 @@ struct hhc_core
         b8 debug;
         b8 super_debug;
         b8 fullscreen;
-        b8 menu_open;
         b8 fps_cap;
         b8 world_loaded;
         b8 chunks_initialized;
