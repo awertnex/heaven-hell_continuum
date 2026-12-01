@@ -32,7 +32,7 @@ and this project adheres to
 - add build option`chunk_db`: build chunk debug tools only.
 
 #### changed
-- update engine version to v0.20.0-beta.
+- update engine version to v0.20.2-beta.
 - change terrain noise sampling to be cached per axis.
 - `hhc_chunk.mesh` is now a mesh pointer so it can be allocated and managed by a
   `chunk_draw` when there's mesh data.

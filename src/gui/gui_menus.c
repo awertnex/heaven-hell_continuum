@@ -1,11 +1,10 @@
 #include "deps/fossil/common/limits.h"
 
-#include "deps/fossil/assets/asset_types.h"
+#include "deps/fossil/assets/assets.h"
 #include "deps/fossil/engine/engine.h"
 #include "deps/fossil/logger/logger.h"
 #include "deps/fossil/memory/memory.h"
-#include "deps/fossil/ui/ui_element.h"
-#include "deps/fossil/ui/ui_event.h"
+#include "deps/fossil/ui/ui.h"
 
 #include "../settings/settings.h"
 
@@ -13,10 +12,12 @@
 #include "../h/assets.h"
 #include "../h/config_internal.h"
 
+#include "gui.h"
 #include "gui_callbacks.h"
 #include "gui_menus.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #define GUI_MENU_STACK_CAP 16
 #define GUI_MENU_STACK_LAST ((GUI_MENU_STACK_CAP) - 1)
@@ -24,18 +25,48 @@
 #define MENU_TITLE_BUTTON_ROW_COUNT 3
 #define MENU_PAUSE_BUTTON_ROW_COUNT 3
 
+enum ui_element_menu_container_index
+{
+    UI_ELEMENT_MENU_CONTAINER_TITLE,
+    UI_ELEMENT_MENU_CONTAINER_PAUSE,
+    UI_ELEMENT_MENU_CONTAINER_COUNT
+};
+
+enum ui_element_menu_button_index
+{
+    UI_ELEMENT_MENU_BUTTON_TITLE_SINGLEPLAYER,
+    UI_ELEMENT_MENU_BUTTON_TITLE_MULTIPLAYER,
+    UI_ELEMENT_MENU_BUTTON_TITLE_SETTINGS,
+    UI_ELEMENT_MENU_BUTTON_TITLE_QUIT,
+    UI_ELEMENT_MENU_BUTTON_PAUSE_RESUME,
+    UI_ELEMENT_MENU_BUTTON_PAUSE_SETTINGS,
+    UI_ELEMENT_MENU_BUTTON_PAUSE_QUIT_TO_TITLE,
+    UI_ELEMENT_MENU_BUTTON_COUNT
+}; /* ui_element_menu_button_index */
+
 /* ---- section: declarations ----------------------------------------------- */
 
 /**
  *  @internal
  */
-str str_menu_id_name_internal[MENU_ID_COUNT][FSL_ID_CAP] =
+static str str_menu_id_name_internal[MENU_ID_COUNT][FSL_ID_CAP] =
 {
     "none",
     "title",
     "pause",
     "world load",
     "inventory"
+};
+
+static str str_button_text_internal[UI_ELEMENT_MENU_BUTTON_COUNT][FSL_ID_CAP] =
+{
+    "Singleplayer\r",
+    "Multiplayer\r",
+    "Settings\r",
+    "Quit\r",
+    "Resume\r",
+    "Settings\r",
+    "Quit to Title Screen\r"
 };
 
 /**
@@ -91,31 +122,13 @@ static struct /* menu_core_internal */
 
 } menu_core_internal = {0};
 
-enum ui_element_menu_container_index
-{
-    UI_ELEMENT_MENU_CONTAINER_TITLE,
-    UI_ELEMENT_MENU_CONTAINER_PAUSE,
-    UI_ELEMENT_MENU_CONTAINER_COUNT
-};
-
-enum ui_element_menu_button_index
-{
-    UI_ELEMENT_MENU_BUTTON_TITLE_SINGLEPLAYER,
-    UI_ELEMENT_MENU_BUTTON_TITLE_MULTIPLAYER,
-    UI_ELEMENT_MENU_BUTTON_TITLE_SETTINGS,
-    UI_ELEMENT_MENU_BUTTON_TITLE_QUIT,
-    UI_ELEMENT_MENU_BUTTON_PAUSE_RESUME,
-    UI_ELEMENT_MENU_BUTTON_PAUSE_SETTINGS,
-    UI_ELEMENT_MENU_BUTTON_PAUSE_QUIT_TO_TITLE,
-    UI_ELEMENT_MENU_BUTTON_COUNT
-}; /* ui_element_menu_button_index */
-
 static fsl_ui_element_container ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_COUNT] = {0};
 static fsl_ui_element_button ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_COUNT] = {0};
 static fsl_ui_element_rectangle ui_element_rectangle_menu_dim = {0};
 
 static v2i32 menu_button_size = {256, 32};
 static i32 menu_button_spacing = 4;
+static f32 menu_button_font_size = 12.0f;
 
 /* ---- section: signatures ------------------------------------------------- */
 
@@ -239,12 +252,15 @@ void ui_button_init_func(fsl_ui_element *element, fsl_ui_element *parent,
 
     fsl_ui_element_type_set(element, FSL_UI_ELEMENT_TYPE_BUTTON);
     fsl_ui_element_texture_set(element, &texture[TEXTURE_BUTTON]);
-    fsl_ui_element_uv_set(element, 0, 0, 16, 16);
+    fsl_ui_element_uv_set(element, 0, 0,
+            texture[TEXTURE_BUTTON].size.x,
+            texture[TEXTURE_BUTTON].size.y);
     fsl_ui_element_scale_set(element, settings.gui_scale, settings.gui_scale);
     fsl_ui_element_corner_size_set(element, 8);
     fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_ENTER, ui_button_enter_func, NULL);
     fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_LEAVE, ui_button_leave_func, NULL);
     fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_CLICK, click_func, NULL);
+    fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_HOLD, ui_button_hold_func, NULL);
     fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_RELEASE, ui_button_release_func, NULL);
 
     if (parent)
@@ -306,6 +322,9 @@ void gui_menu_pause_update(void)
 
 void gui_menu_title_draw(void)
 {
+    fsl_ui_quad *quad = NULL;
+    u32 i = 0;
+
     gui_menu_title_update();
     fsl_ui_element_draw(&ui_element_rectangle_menu_dim);
     fsl_ui_element_draw(&ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_TITLE]);
@@ -313,16 +332,53 @@ void gui_menu_title_draw(void)
     fsl_ui_element_draw(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_TITLE_MULTIPLAYER]);
     fsl_ui_element_draw(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_TITLE_SETTINGS]);
     fsl_ui_element_draw(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_TITLE_QUIT]);
+
+    fsl_text_start(hhc_font_buf[FONT_MONO_BOLD],
+            menu_button_font_size * settings.gui_scale, 0, FALSE);
+
+    for (i = 0; i < 4; ++i)
+    {
+        quad = &ui_element_button_menu[i].header.transform.baked;
+        fsl_text_push(str_button_text_internal[i],
+                quad->pos.x + quad->size.x / 2.0f,
+                quad->pos.y + quad->size.y / 2.0f,
+                FSL_TEXT_ALIGN_CENTER, FSL_TEXT_ALIGN_CENTER, 0,
+                ui_element_button_menu[i].header.event.hover ?
+                UI_TINT_TEXT_BUTTON_HOVER : UI_TINT_TEXT_BUTTON_DEFAULT);
+        fsl_text_render(TRUE, UI_TINT_TEXT_BUTTON_SHADOW);
+    }
+
+    fsl_ui_stop();
 }
 
 void gui_menu_pause_draw(void)
 {
+    fsl_ui_quad *quad = NULL;
+    u32 i = 0;
+
     gui_menu_pause_update();
     fsl_ui_element_draw(&ui_element_rectangle_menu_dim);
     fsl_ui_element_draw(&ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_PAUSE]);
     fsl_ui_element_draw(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_PAUSE_RESUME]);
     fsl_ui_element_draw(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_PAUSE_SETTINGS]);
     fsl_ui_element_draw(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_PAUSE_QUIT_TO_TITLE]);
+
+    fsl_text_start(hhc_font_buf[FONT_MONO_BOLD],
+            menu_button_font_size * settings.gui_scale, 0, FALSE);
+
+    for (i = 4; i < 7; ++i)
+    {
+        quad = &ui_element_button_menu[i].header.transform.baked;
+        fsl_text_push(str_button_text_internal[i],
+                quad->pos.x + quad->size.x / 2.0f,
+                quad->pos.y + quad->size.y / 2.0f,
+                FSL_TEXT_ALIGN_CENTER, FSL_TEXT_ALIGN_CENTER, 0,
+                ui_element_button_menu[i].header.event.hover ?
+                UI_TINT_TEXT_BUTTON_HOVER : UI_TINT_TEXT_BUTTON_DEFAULT);
+        fsl_text_render(TRUE, UI_TINT_TEXT_BUTTON_SHADOW);
+    }
+
+    fsl_ui_stop();
 }
 
 /* ---- section: implementation: menu state --------------------------------- */

@@ -9,8 +9,9 @@
 #define UI_TINT_BUTTON_ACTIVE       0xc3d7e1ff
 #define UI_TINT_BUTTON_SELECTED     0xddf9ffff
 #define UI_TINT_BUTTON_DISABLED     0x6d6d6dff
-#define UI_TINT_TEXT_BUTTON_DEFAULT 0xbcbcbcff
-#define UI_TINT_TEXT_BUTTON_HOVER   0xa4ed74ff
+#define UI_TINT_TEXT_BUTTON_DEFAULT 0x6a6a6aff
+#define UI_TINT_TEXT_BUTTON_HOVER   0x51616aff
+#define UI_TINT_TEXT_BUTTON_SHADOW  0x00000020
 
 enum ui_element_index
 {

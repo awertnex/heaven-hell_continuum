@@ -15,6 +15,19 @@
 #include "super_debugger.h"
 #include "super_debugger_callbacks.h"
 
+static str str_sdb_button_text_internal[UI_ELEMENT_SDB_BUTTON_COUNT][FSL_ID_CAP] =
+{
+    "Toggle Logger\r",
+    "Toggle Trans blocks\r",
+    "Toggle Bounding Boxes\r",
+    "Toggle Chunk Bounds\r",
+    "Toggle Chunk Gizmo\r",
+    "Toggle Chunk Scheduler Visualizer\r",
+    "Toggle MSAA\r",
+    "Toggle SSAO\r",
+    "Cycle Chunk Renderer\r"
+};
+
 fsl_ui_element_panel ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_COUNT] = {0};
 fsl_ui_element_button ui_element_sdb_button[UI_ELEMENT_SDB_BUTTON_COUNT] = {0};
 
@@ -149,12 +162,25 @@ void super_debugger_bake(void)
 
 void super_debugger_draw(v2i32 render_size)
 {
+    b8 setting_is_active[UI_ELEMENT_SDB_BUTTON_COUNT] = {0};
     u32 color_setting_on = COLOR_TEXT_ENABLED;
     i32 logger_panel_height =
         ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].header.transform.baked.size.y - SET_MARGIN * 2;
     fsl_log_entry *log_entry = NULL;
     u32 index = 0;
     i32 i = 0;
+
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_LOGGER] = core.debug.logger;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_TRANS_BLOCKS] = core.debug.trans_blocks;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_BOUNDING_BOXES] = core.debug.bounding_boxes;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_CHUNK_BOUNDS] = core.debug.chunk_bounds;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_CHUNK_GIZMO] = core.debug.chunk_gizmo;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_CHUNK_SCHEDULER_VISUALIZER] =
+        core.debug.chunk_scheduler_visualizer;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_ANTI_ALIASING] = settings.anti_aliasing;
+    setting_is_active[UI_ELEMENT_SDB_TOGGLE_SCREEN_SPACE_AMBIENT_OCCLUSION] =
+        settings.screen_space_ambient_occlusion;
+    setting_is_active[UI_ELEMENT_SDB_CYCLE_CHUNK_RENDERER] = FALSE;
 
     if (!core.flag.super_debug)
         return;
@@ -172,53 +198,16 @@ void super_debugger_draw(v2i32 render_size)
 
     fsl_text_start(hhc_font_buf[FONT_MONO], settings.font_size, 0, FALSE);
 
-    fsl_text_push("Toggle Logger\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_LOGGER].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_LOGGER].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, core.debug.logger ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle Trans Blocks\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_TRANS_BLOCKS].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_TRANS_BLOCKS].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, core.debug.trans_blocks ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle Bounding Boxes\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_BOUNDING_BOXES].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_BOUNDING_BOXES].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, core.debug.bounding_boxes ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle Chunk Boundaries\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_CHUNK_BOUNDS].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_CHUNK_BOUNDS].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, core.debug.chunk_bounds ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle Chunk Gizmo\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_CHUNK_GIZMO].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_CHUNK_GIZMO].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, core.debug.chunk_gizmo ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle Chunk Scheduler Visualizer\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_CHUNK_SCHEDULER_VISUALIZER].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_CHUNK_SCHEDULER_VISUALIZER].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, core.debug.chunk_scheduler_visualizer ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle MSAA\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_ANTI_ALIASING].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_ANTI_ALIASING].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, settings.anti_aliasing ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Toggle SSAO\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_SCREEN_SPACE_AMBIENT_OCCLUSION].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_TOGGLE_SCREEN_SPACE_AMBIENT_OCCLUSION].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, settings.screen_space_ambient_occlusion ? color_setting_on : COLOR_TEXT_DEFAULT);
-    fsl_text_push("Cycle Renderer Version\r",
-            SET_MARGIN * 3,
-            ui_element_sdb_button[UI_ELEMENT_SDB_CYCLE_CHUNK_RENDERER].header.transform.baked.pos.y +
-            ui_element_sdb_button[UI_ELEMENT_SDB_CYCLE_CHUNK_RENDERER].header.transform.baked.size.y / 2.0f,
-            0, FSL_TEXT_ALIGN_CENTER, 0, COLOR_TEXT_DEFAULT);
-
-    fsl_text_render(TRUE, FSL_TEXT_COLOR_SHADOW);
+    for (i = 0; i < UI_ELEMENT_SDB_BUTTON_COUNT; ++i)
+    {
+        fsl_text_push(str_sdb_button_text_internal[i],
+                SET_MARGIN * 3,
+                ui_element_sdb_button[i].header.transform.baked.pos.y +
+                ui_element_sdb_button[i].header.transform.baked.size.y / 2.0f,
+                0, FSL_TEXT_ALIGN_CENTER, 0,
+                setting_is_active[i] ? color_setting_on : COLOR_TEXT_DEFAULT);
+        fsl_text_render(TRUE, FSL_TEXT_COLOR_SHADOW);
+    }
 
     /* ---- logger panel ---------------------------------------------------- */
 
