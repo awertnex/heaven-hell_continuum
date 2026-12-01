@@ -33,7 +33,7 @@ struct /* ui_item_data_internal */
     f64 camera_distance;
 } ui_item_data_internal = {0};
 
-fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT] = {0};
+fsl_ui_element ui_element_sprite[UI_ELEMENT_COUNT] = {0};
 
 u32 gui_init(v2i32 render_size)
 {
@@ -75,7 +75,7 @@ u32 gui_init(v2i32 render_size)
     /* ---- GUI elements ---------------------------------------------------- */
 
     /* element: crosshair */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
+    fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
             &texture_p[TEXTURE_CROSSHAIR]);
@@ -85,7 +85,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_CROSSHAIR]);
 
     /* element: hotbar */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
+    fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             &texture_p[TEXTURE_HOTBAR]);
@@ -95,7 +95,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR]);
 
     /* element: hotbar selected */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
+    fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
             &texture_p[TEXTURE_HOTBAR]);
@@ -107,7 +107,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
 
     /* element: container inventory survival */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+    fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             &texture_p[TEXTURE_CONTAINER_INVENTORY_SURVIVAL]);

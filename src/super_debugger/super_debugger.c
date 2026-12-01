@@ -28,8 +28,8 @@ static str str_sdb_button_text_internal[UI_ELEMENT_SDB_BUTTON_COUNT][FSL_ID_CAP]
     "Cycle Chunk Renderer\r"
 };
 
-fsl_ui_element_panel ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_COUNT] = {0};
-fsl_ui_element_button ui_element_sdb_button[UI_ELEMENT_SDB_BUTTON_COUNT] = {0};
+fsl_ui_element ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_COUNT] = {0};
+fsl_ui_element ui_element_sdb_button[UI_ELEMENT_SDB_BUTTON_COUNT] = {0};
 
 static i32 logger_scroll_pos = 0;
 
@@ -38,7 +38,7 @@ void super_debugger_init(v2i32 render_size)
     u32 i = 0;
 
     /* element: panel: config */
-    fsl_ui_element_type_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
+    fsl_ui_element_init(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_ELEMENT_TYPE_PANEL);
     fsl_ui_element_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_EVENT_TYPE_ENTER, super_debugger_panel_enter_func, NULL);
@@ -46,7 +46,7 @@ void super_debugger_init(v2i32 render_size)
             FSL_UI_EVENT_TYPE_LEAVE, super_debugger_panel_leave_func, NULL);
 
     /* element: panel: logger */
-    fsl_ui_element_type_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
+    fsl_ui_element_init(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
             FSL_UI_ELEMENT_TYPE_PANEL);
     fsl_ui_element_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
             FSL_UI_EVENT_TYPE_ENTER, super_debugger_panel_enter_func, NULL);
@@ -93,7 +93,7 @@ void super_debugger_button_init_func(fsl_ui_element *button, fsl_ui_element *par
 {
     fsl_texture *texture_p = fsl_mem_handle_get(fsl_texture_buf);
 
-    fsl_ui_element_type_set(button, FSL_UI_ELEMENT_TYPE_BUTTON);
+    fsl_ui_element_init(button, FSL_UI_ELEMENT_TYPE_BUTTON);
     fsl_ui_element_texture_set(button, &texture_p[FSL_TEXTURE_INDEX_BUTTON_ACTIVE]);
     fsl_ui_element_size_set(button, 0, 0, 32, 16);
     fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_ENTER,
@@ -165,7 +165,7 @@ void super_debugger_draw(v2i32 render_size)
     b8 setting_is_active[UI_ELEMENT_SDB_BUTTON_COUNT] = {0};
     u32 color_setting_on = COLOR_TEXT_ENABLED;
     i32 logger_panel_height =
-        ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].header.transform.baked.size.y - SET_MARGIN * 2;
+        ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].transform.baked.size.y - SET_MARGIN * 2;
     fsl_log_entry *log_entry = NULL;
     u32 index = 0;
     i32 i = 0;
@@ -202,8 +202,8 @@ void super_debugger_draw(v2i32 render_size)
     {
         fsl_text_push(str_sdb_button_text_internal[i],
                 SET_MARGIN * 3,
-                ui_element_sdb_button[i].header.transform.baked.pos.y +
-                ui_element_sdb_button[i].header.transform.baked.size.y / 2.0f,
+                ui_element_sdb_button[i].transform.baked.pos.y +
+                ui_element_sdb_button[i].transform.baked.size.y / 2.0f,
                 0, FSL_TEXT_ALIGN_CENTER, 0,
                 setting_is_active[i] ? color_setting_on : COLOR_TEXT_DEFAULT);
         fsl_text_render(TRUE, FSL_TEXT_COLOR_SHADOW);
@@ -248,10 +248,10 @@ void super_debugger_panel_config_height_set(b8 logger_panel_is_visible)
     if (logger_panel_is_visible)
     {
         height -=
-            ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].header.transform.baked.size.y +
+            ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].transform.baked.size.y +
             SET_MARGIN;
         height = fsl_clamp_i32(height,
-                ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG].quad.slice_size * 4,
+                ((fsl_ui_element_panel*)ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG].body.p)->quad.slice_size * 4,
                 render->size.y);
     }
 

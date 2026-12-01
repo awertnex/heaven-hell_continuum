@@ -86,7 +86,7 @@ enum button_index
     BTN_ITEM_OUT_3
 }; /* button_index */
 
-extern fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT];
+extern fsl_ui_element ui_element_sprite[UI_ELEMENT_COUNT];
 
 /**
  *  @return non-zero on failure and @ref *GAME_ERR is set accordingly.
