@@ -4,6 +4,7 @@
 #include "deps/fossil/common/engine_info.h"
 #include "deps/fossil/common/limits.h"
 #include "deps/fossil/common/types.h"
+
 #include "deps/fossil/assets/assets.h"
 #include "deps/fossil/engine/engine.h"
 #include "deps/fossil/engine/engine_assets.h"
@@ -23,7 +24,6 @@
 
 #include "chunking/chunking.h"
 #include "chunking/chunking_internal.h"
-#include "chunking/chunking_debug_tools.h"
 #include "gui/gui.h"
 #include "gui/gui_menus.h"
 #include "settings/settings.h"
@@ -39,6 +39,8 @@
 #include "h/main.h"
 #include "h/player.h"
 #include "h/world.h"
+
+#include "plugins/chunking_debug_tools/chunking_debug_tools.h"
 
 #include <stddef.h>
 #include <inttypes.h>
@@ -92,11 +94,9 @@ static void callback_framebuffer_size(i32 size_x, i32 size_y)
     fsl_fbo_realloc(&fbo_p[FBO_POST_PROCESSING], render->size.x, render->size.y, FALSE, 0);
     g_buffer_init(&g_buf, render->size.x, render->size.y);
 
-    gui_update(render->size);
     gui_bake();
-
-    super_debugger_update(render->size);
     super_debugger_bake();
+    chunk_debug_chunk_gizmo_ui_bake();
 }
 
 static void callback_key(GLFWwindow *window, int key, int scancode, int action, int mods)
@@ -105,8 +105,13 @@ static void callback_key(GLFWwindow *window, int key, int scancode, int action, 
     (void)scancode;
     (void)mods;
 
+#if GAME_RELEASE_BUILD
+    (void)key;
+    (void)action;
+#else
     if (key == GLFW_KEY_Q && action == GLFW_PRESS)
         fsl_request_engine_close();
+#endif /* GAME_RELEASE_BUILD */
 }
 
 static void callback_scroll(GLFWwindow *window, double xoffset, double yoffset)
@@ -674,7 +679,7 @@ static void draw_world(void)
     glDisable(GL_DEPTH_TEST);
 
     if (core.debug.chunk_scheduler_visualizer)
-        chunk_debug_scheduler_visualizer_draw(&player.camera);
+        chunk_debug_chunk_scheduler_visualizer_draw(&player.camera);
 
     glEnable(GL_DEPTH_TEST);
 
@@ -697,9 +702,6 @@ static void draw_world(void)
     if (core.flag.debug && core.flag.hud)
         draw_debug_gizmo_axis();
 
-    if (core.debug.chunk_gizmo)
-        chunk_debug_chunk_gizmo_draw(&player.camera_hud);
-
     if (settings.anti_aliasing)
     {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo_p[FBO_HUD_MSAA].fbo);
@@ -721,6 +723,9 @@ static void draw_menus(void)
     draw_hud();
 
     /* ---- draw debug info ------------------------------------------------- */
+
+    if (core.debug.chunk_gizmo)
+        chunk_debug_chunk_gizmo_draw(&player.camera_hud);
 
     fsl_text_start(hhc_font_buf[FONT_MONO_BOLD], settings.font_size, 0, FALSE);
 

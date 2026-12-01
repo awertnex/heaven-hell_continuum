@@ -38,7 +38,6 @@ fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT] = {0};
 u32 gui_init(v2i32 render_size)
 {
     fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
-    u32 button_count = BTN_COUNT;
 
     if (fsl_mesh_load(&ui_item_data_internal.mesh_unit_cube,
                 "Unit Cube", "unit_cube", "unit_cube.obj", GAME_DIR_NAME_MODELS) != FSL_ERR_SUCCESS)
@@ -151,6 +150,8 @@ void gui_update(v2i32 render_size)
 void gui_bake(void)
 {
     u32 i = 0;
+
+    gui_update(render->size);
 
     for (i = 0; i < UI_ELEMENT_COUNT; ++i)
     {

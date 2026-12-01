@@ -98,17 +98,13 @@ void settings_gui_scale_set(f32 scale)
 {
     settings.flag.gui_scale_dirty = TRUE;
 
-    if (scale == 0)
+    if (scale == 0.0f)
         scale = SET_GUI_SCALE_DEFAULT;
 
     settings.gui_scale = scale;
 
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], scale, scale);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], scale, scale);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], scale, scale);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL], scale, scale);
-
-    super_debugger_gui_scale_set(scale);
+    gui_bake();
+    super_debugger_bake();
 }
 
 void settings_render_distance_set(u32 distance)

@@ -99,8 +99,9 @@ void super_debugger_button_init_func(fsl_ui_element *button, fsl_ui_element *par
 
 void super_debugger_button_update_func(fsl_ui_element *button, i32 row)
 {
-    fsl_ui_element_position_set(button, button->parent->transform.baked.size.x,
-            0, 0, 0, -SET_MARGIN, SET_MARGIN);
+    i32 pos_x = button->parent ? button->parent->transform.baked.size.x : 0;
+
+    fsl_ui_element_position_set(button, pos_x, 0, 0, 0, -SET_MARGIN, SET_MARGIN);
     fsl_ui_element_alignment_set(button, 1, -(row * SDB_BUTTON_SPACING) - 1);
 }
 
@@ -129,13 +130,21 @@ void super_debugger_bake(void)
 {
     u32 i = 0;
 
-    super_debugger_gui_scale_set(settings.gui_scale);
+    super_debugger_update(render->size);
 
     for (i = 0; i < UI_ELEMENT_SDB_PANEL_COUNT; ++i)
+    {
+        fsl_ui_element_scale_set(&ui_element_sdb_panel[i],
+                settings.gui_scale, settings.gui_scale);
         fsl_ui_element_bake(&ui_element_sdb_panel[i]);
+    }
 
     for (i = 0; i < UI_ELEMENT_SDB_BUTTON_COUNT; ++i)
+    {
+        fsl_ui_element_scale_set(&ui_element_sdb_button[i],
+                settings.gui_scale, settings.gui_scale);
         fsl_ui_element_bake(&ui_element_sdb_button[i]);
+    }
 }
 
 void super_debugger_draw(v2i32 render_size)
@@ -259,17 +268,6 @@ void super_debugger_panel_config_height_set(b8 logger_panel_is_visible)
 
     fsl_ui_element_size_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             470, height, 0, 0);
-}
-
-void super_debugger_gui_scale_set(f32 scale)
-{
-    u32 i = 0;
-
-    for (i = 0; i < UI_ELEMENT_SDB_PANEL_COUNT; ++i)
-        fsl_ui_element_scale_set(&ui_element_sdb_panel[i], scale, scale);
-
-    for (i = 0; i < UI_ELEMENT_SDB_BUTTON_COUNT; ++i)
-        fsl_ui_element_scale_set(&ui_element_sdb_button[i], scale, scale);
 }
 
 void super_debugger_logger_scroll(i32 delta)

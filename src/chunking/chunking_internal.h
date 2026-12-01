@@ -129,12 +129,6 @@ extern hhc_chunk_scheduler chunk_sched;
 
 /* ---- section: signatures ------------------------------------------------- */
 
-/**
- *  @brief initialize resources required by chunk debug tools.
- */
-u32 chunk_debug_init_internal(fsl_len chunk_count);
-
-void chunk_debug_free_internal(void);
 u32 chunk_draw_init_internal(void);
 void chunk_draw_free_internal(void);
 
@@ -197,15 +191,5 @@ chunk_work_func chunk_work_ao_func(hhc_chunk *chunk, chunk_work_budget budget,
  */
 chunk_work_func chunk_work_finish_func(hhc_chunk *chunk, chunk_work_budget budget,
         hhc_chunk_receipt *receipt);
-
-/*
- *  @brief write single entry to chunk gizmo buffer.
- */
-void chunk_debug_chunk_gizmo_write_internal(const hhc_chunk *chunk);
-
-/*
- *  @brief upload entire chunk gizmo buffer to VRAM.
- */
-void chunk_debug_chunk_gizmo_bake_internal(void);
 
 #endif /* HHC_CHUNKING_INTERNAL_H */

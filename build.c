@@ -2,8 +2,10 @@
 #include "fossil/deps/fossil/buildtool_config.h"
 
 #define DIR_SRC     "src/"
+#define DIR_LIB     "lib/"
 #define DIR_OUT     "Heaven-Hell Continuum/"
 #define STR_OUT     DIR_OUT"hhc"
+#define STR_OUT_DEBUG_TOOLS "chunk_debug_tools"
 
 bt_buf cmd = {0};
 
@@ -34,7 +36,6 @@ static str str_files[][CMD_SIZE] =
     DIR_SRC"chunking/chunk_draw.c",
     DIR_SRC"chunking/chunk_work.c",
     DIR_SRC"chunking/chunking.c",
-    DIR_SRC"chunking/chunking_debug_tools.c",
     DIR_SRC"gui/gui.c",
     DIR_SRC"gui/gui_callbacks.c",
     DIR_SRC"gui/gui_menus.c",
@@ -51,14 +52,13 @@ static str str_files[][CMD_SIZE] =
     DIR_SRC"world.c"
 };
 
+u32 build_chunk_debug_tools(int argc, char **argv);
+u32 build_hhc(int argc, char **argv);
+
 int main(int argc, char **argv)
 {
-    u32 i = 0;
-
     /* if error, will fail and exit */
     build_init(argc, argv, "build.c", "build"EXE);
-
-    LOGWARNING(0, FALSE, "THIS VERSION SAVES CHUNKS AS SEPARATE FILES ON DISK, VERY DISK-HEAVY AND PERFORMANCE INTENSIVE\n\n");
 
     if (is_dir_exists(DIR_SRC, TRUE) != ERR_SUCCESS)
         return build_err;
@@ -71,16 +71,93 @@ int main(int argc, char **argv)
     if (is_dir_exists(DIR_OUT, FALSE) != ERR_SUCCESS)
         make_dir(DIR_OUT);
 
+    if (find_token("chunk_db", argc, argv))
+    {
+        if (build_chunk_debug_tools(argc, argv) != ERR_SUCCESS)
+            cmd_fail(&cmd);
+        build_err = ERR_SUCCESS;
+        return build_err;
+    }
+
+    if (build_chunk_debug_tools(argc, argv) != ERR_SUCCESS)
+        cmd_fail(&cmd);
+
+    cmd_free(&cmd);
+
+    if (build_hhc(argc, argv) != ERR_SUCCESS)
+        cmd_fail(&cmd);
+
+    if (
+            copy_file("LICENSE",        DIR_OUT) != ERR_SUCCESS ||
+            copy_file("version.txt",    DIR_OUT) != ERR_SUCCESS ||
+            copy_dir("assets/",         DIR_OUT, FALSE) != ERR_SUCCESS ||
+            copy_dir("fossil/fossil/",  DIR_OUT, TRUE) != ERR_SUCCESS)
+        cmd_fail(&cmd);
+
+    build_err = ERR_SUCCESS;
+    return build_err;
+}
+
+u32 build_chunk_debug_tools(int argc, char **argv)
+{
+    u32 i = 0;
+
     cmd_push(&cmd, COMPILER);
 
     if (find_token("release", argc, argv))
     {
-        LOGINFO(FALSE, "Building For Release..\n");
+        cmd_free(&cmd);
+        build_err = ERR_SUCCESS;
+        return build_err;
+    }
+
+    LOGINFO(FALSE, "Building Chunk Debug Tools..\n");
+
+    cmd_push(&cmd, "-shared");
+    cmd_push(&cmd, "-fPIC");
+
+    for (i = 0; i < arr_len(str_cflags_debug); ++i)
+        cmd_push(&cmd, str_cflags_debug[i]);
+
+    for (i = 0; i < arr_len(str_cflags); ++i)
+        cmd_push(&cmd, str_cflags[i]);
+
+    fsl_engine_runtime_path_set(&cmd);
+
+    cmd_push(&cmd, DIR_SRC"plugins/chunking_debug_tools/chunk_gizmo.c");
+    cmd_push(&cmd, DIR_SRC"plugins/chunking_debug_tools/chunking_debug_tools.c");
+
+    fsl_engine_libs_link(&cmd);
+    for (i = 0; i < arr_len(str_libs); ++i)
+        cmd_push(&cmd, str_libs[i]);
+
+    cmd_push(&cmd, "-o");
+    cmd_push(&cmd, DIR_OUT "lib" STR_OUT_DEBUG_TOOLS ".so");
+    cmd_ready(&cmd);
+
+    if (exec(&cmd, "build_chunk_debug_tools().cmd") != ERR_SUCCESS)
+        cmd_fail(&cmd);
+
+    build_err = ERR_SUCCESS;
+    return build_err;
+}
+
+u32 build_hhc(int argc, char **argv)
+{
+    u32 i = 0;
+
+    LOGWARNING(0, FALSE, "THIS VERSION SAVES CHUNKS AS SEPARATE FILES ON DISK, VERY DISK-HEAVY AND PERFORMANCE INTENSIVE\n\n");
+
+    cmd_push(&cmd, COMPILER);
+
+    if (find_token("release", argc, argv))
+    {
+        LOGINFO(FALSE, "Building HHC For Release..\n");
         cmd_push(&cmd, "-DHHC_RELEASE_BUILD");
     }
     else
     {
-        LOGWARNING(0, FALSE, "Building in Debug Mode..\n");
+        LOGINFO(FALSE, "Building HHC in Debug Mode..\n");
         for (i = 0; i < arr_len(str_cflags_debug); ++i)
             cmd_push(&cmd, str_cflags_debug[i]);
     }
@@ -96,19 +173,14 @@ int main(int argc, char **argv)
     fsl_engine_libs_link(&cmd);
     for (i = 0; i < arr_len(str_libs); ++i)
         cmd_push(&cmd, str_libs[i]);
+    cmd_push(&cmd, "-L" DIR_OUT);
+    cmd_push(&cmd, "-l"STR_OUT_DEBUG_TOOLS);
 
     cmd_push(&cmd, "-o");
     cmd_push(&cmd, STR_OUT);
     cmd_ready(&cmd);
 
-    if (
-            copy_file("LICENSE",        DIR_OUT) != ERR_SUCCESS ||
-            copy_file("version.txt",    DIR_OUT) != ERR_SUCCESS ||
-            copy_dir("assets/",         DIR_OUT, FALSE) != ERR_SUCCESS ||
-            copy_dir("fossil/fossil/",  DIR_OUT, TRUE) != ERR_SUCCESS)
-        cmd_fail(&cmd);
-
-    if (exec(&cmd, "main().cmd") != ERR_SUCCESS)
+    if (exec(&cmd, "build_hhc().cmd") != ERR_SUCCESS)
         cmd_fail(&cmd);
 
     build_err = ERR_SUCCESS;

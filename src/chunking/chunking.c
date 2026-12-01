@@ -19,8 +19,9 @@
 
 #include "chunk_work.h"
 #include "chunking.h"
-#include "chunking_debug_tools.h"
 #include "chunking_internal.h"
+
+#include "../plugins/chunking_debug_tools/chunking_debug_tools.h"
 
 #include <stdio.h>
 #include <math.h>
@@ -223,7 +224,7 @@ u32 chunking_init(v3i32 *player_chunk_delta)
     if (chunk_draw_init_internal() != FSL_ERR_SUCCESS)
         goto cleanup;
 
-    if (chunk_debug_init_internal(CHUNK_BUF_VOLUME_MAX) != FSL_ERR_SUCCESS)
+    if (chunk_debug_tools_init(CHUNK_BUF_VOLUME_MAX) != FSL_ERR_SUCCESS)
         goto cleanup;
 
     if (chunk_order_init_internal() != FSL_ERR_SUCCESS)
@@ -568,7 +569,7 @@ void chunking_update(v3i32 player_chunk, v3i32 *player_chunk_delta, block_hit hi
     if (!(chunk_delta.x || chunk_delta.y || chunk_delta.z))
     {
         chunk_scheduler_update_internal(settings.frame_budget);
-        chunk_debug_chunk_gizmo_bake_internal();
+        chunk_debug_chunk_gizmo_bake();
         return;
     }
 
@@ -600,7 +601,7 @@ void chunking_free(void)
                 chunk_buf_pop_internal(chunk_tab.p[i]);
     }
 
-    chunk_debug_free_internal();
+    chunk_debug_tools_free();
     chunk_draw_free_internal();
 
     fsl_mem_arena_free(&memory_arena_chunking_internal,
@@ -831,7 +832,7 @@ finish_generation:
         chunk->cursor = 0;
     }
 
-    chunk_debug_chunk_gizmo_write_internal(chunk);
+    chunk_debug_chunk_gizmo_write(chunk);
 
     receipt->cost[CHUNK_RECEIPT_ITEM_GENERATE_TERRAIN] += cost;
     chunk->receipt.cost[CHUNK_RECEIPT_ITEM_GENERATE_TERRAIN] += cost;
@@ -931,7 +932,7 @@ finish_meshing:
         chunk_draw_pop_internal(chunk);
     }
 
-    chunk_debug_chunk_gizmo_write_internal(chunk);
+    chunk_debug_chunk_gizmo_write(chunk);
 
     receipt->cost[CHUNK_RECEIPT_ITEM_MESH] += cost;
     chunk->receipt.cost[CHUNK_RECEIPT_ITEM_MESH] += cost;
@@ -1031,7 +1032,7 @@ finish_lighting:
         chunk_draw_pop_internal(chunk);
     }
 
-    chunk_debug_chunk_gizmo_write_internal(chunk);
+    chunk_debug_chunk_gizmo_write(chunk);
 
     receipt->cost[CHUNK_RECEIPT_ITEM_LIGHT] += cost;
     chunk->receipt.cost[CHUNK_RECEIPT_ITEM_LIGHT] += cost;
@@ -1050,7 +1051,7 @@ chunk_work_func chunk_work_ao_func(hhc_chunk *chunk, chunk_work_budget budget,
 
     chunk->status = STATUS_CHUNK_AO + 1;
 
-    chunk_debug_chunk_gizmo_write_internal(chunk);
+    chunk_debug_chunk_gizmo_write(chunk);
 
     receipt->cost[CHUNK_RECEIPT_ITEM_AO] += cost;
     chunk->receipt.cost[CHUNK_RECEIPT_ITEM_AO] += cost;
@@ -1080,7 +1081,7 @@ chunk_work_func chunk_work_finish_func(hhc_chunk *chunk, chunk_work_budget budge
     (void)receipt;
 #endif /* MODE_INTERNAL_EXPORT_CHUNKS */
 
-    chunk_debug_chunk_gizmo_write_internal(chunk);
+    chunk_debug_chunk_gizmo_write(chunk);
 
     chunk->flag &= ~(FLAG_CHUNK_DIRTY_GENERATE | FLAG_CHUNK_DIRTY_MESH | FLAG_CHUNK_IMPORTED);
 
@@ -1249,7 +1250,7 @@ static void chunk_buf_push_internal(u32 index, v3i32 player_chunk_delta)
             chunk->debug_color_bias = (i8)fsl_rand_u32(seed) * CHUNK_DEBUG_COLOR_BIAS_INFLUENCE;
 
             chunk_tab.p[index] = chunk;
-            chunk_debug_chunk_gizmo_write_internal(chunk);
+            chunk_debug_chunk_gizmo_write(chunk);
             pushed = TRUE;
         }
 
@@ -1272,7 +1273,7 @@ static void chunk_buf_pop_internal(hhc_chunk *chunk)
 
     chunk_draw_pop_internal(chunk);
     chunk->flag = 0;
-    chunk_debug_chunk_gizmo_write_internal(chunk);
+    chunk_debug_chunk_gizmo_write(chunk);
 
     if (chunk_buf.cursor > index_popped)
         chunk_buf.cursor = index_popped;
@@ -1295,7 +1296,7 @@ static void chunk_buf_dump_internal(void)
         {
             chunk->flag = 0;
             chunk->status = 0;
-            chunk_debug_chunk_gizmo_write_internal(chunk);
+            chunk_debug_chunk_gizmo_write(chunk);
             chunk_tab.p[chunk_order.p[i]] = NULL;
         }
     }
@@ -1480,7 +1481,7 @@ perform_shift:
                         chunk_tab.p[target_index] = NULL;
                     }
 
-                    chunk_debug_chunk_gizmo_write_internal(chunk_tab.p[j]);
+                    chunk_debug_chunk_gizmo_write(chunk_tab.p[j]);
                 }
             }
         }

@@ -22,27 +22,28 @@ and this project adheres to
 #### added
 - add inventory container texture.
 - add GUI-scale integration.
-- add back 'super debugger'. (press <Tab> to open panel)
-- add labels to 'super debugger' buttons.
+- add 'super-debugger' for advanced options. (press <Tab> to open panel)
 - add chunk-receipt debug info for player current chunk.
 - new plug-in 'big_num_separator' for an economic representation of numbers.
   (I wrote this thing back in 2021 thinking I will never use it for anything,
   so, I brought it back, with its original name)
     - moved to engine as plug-in.
-- add screen-space ambient occlusion. (SSAO)
+- add screen-space ambient occlusion. (toggled via super-debugger)
+- add build option`chunk_db`: build chunk debug tools only.
 
 #### changed
 - update engine version to v0.20.0-beta.
 - change terrain noise sampling to be cached per axis.
+- `hhc_chunk.mesh` is now a mesh pointer so it can be allocated and managed by a
+  `chunk_draw` when there's mesh data.
+- make chunk gizmo an actual custom drawable UI element.
 - put skybox drawing in its own function. (as oppose to being part of the giant
   function `world_draw()`)
 - make flashlight an actual spotlight and add smooth motion to it.
-- `hhc_chunk.mesh` is now a mesh pointer so it can be allocated and managed by a
-  `chunk_draw` when there's mesh data.
 
 #### removed
-- since 'super debugger' is back; remove debug key bindings, now <Tab> shows
-  'super debugger' with those options as buttons.
+- since 'super-debugger' is back; remove debug key bindings, now <Tab> shows
+  'super-debugger' with those options as buttons.
 
 #### fixed
 - fix mouse garbage-delta when centering on screen.

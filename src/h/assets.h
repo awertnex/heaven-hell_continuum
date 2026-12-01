@@ -107,9 +107,9 @@ typedef struct hhc_block
 /* ---- section: declarations ----------------------------------------------- */
 
 /**
- *  @internal
- *
  *  @brief global memory arena, manages all asset data for the game.
+ *
+ *  @internal
  *
  *  initialized once in @ref assets_init().
  */

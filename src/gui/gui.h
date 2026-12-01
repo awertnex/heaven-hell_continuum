@@ -5,10 +5,12 @@
 #include "deps/fossil/math/vector.h"
 #include "deps/fossil/ui/ui_element.h"
 
-#define BTN_COUNT 110
-
-#define COL_TEXT_DEFAULT    0xbcbcbcff
-#define COL_TEXT_HOVER      0xa4ed74ff
+#define UI_TINT_BUTTON_INACTIVE     0xffffffff
+#define UI_TINT_BUTTON_ACTIVE       0xc3d7e1ff
+#define UI_TINT_BUTTON_SELECTED     0xddf9ffff
+#define UI_TINT_BUTTON_DISABLED     0x6d6d6dff
+#define UI_TINT_TEXT_BUTTON_DEFAULT 0xbcbcbcff
+#define UI_TINT_TEXT_BUTTON_HOVER   0xa4ed74ff
 
 enum ui_element_index
 {

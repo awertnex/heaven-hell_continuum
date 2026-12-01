@@ -11,6 +11,7 @@
 
 #include "../h/main.h"
 #include "../h/assets.h"
+#include "../h/config_internal.h"
 
 #include "gui_callbacks.h"
 #include "gui_menus.h"
@@ -211,10 +212,20 @@ void gui_menus_bake(void)
     u32 i = 0;
 
     for (i = 0; i < UI_ELEMENT_MENU_CONTAINER_COUNT; ++i)
+    {
+        fsl_ui_element_position_set(&ui_element_container_menu[i],
+                render->size.x / 2, render->size.y / 2, 0, 0, 0, 0);
+        fsl_ui_element_scale_set(&ui_element_container_menu[i],
+                settings.gui_scale, settings.gui_scale);
         fsl_ui_element_bake(&ui_element_container_menu[i]);
+    }
 
     for (i = 0; i < UI_ELEMENT_MENU_BUTTON_COUNT; ++i)
+    {
+        fsl_ui_element_scale_set(&ui_element_button_menu[i],
+                settings.gui_scale, settings.gui_scale);
         fsl_ui_element_bake(&ui_element_button_menu[i]);
+    }
 
     fsl_ui_element_size_set(&ui_element_rectangle_menu_dim,
             render->size.x, render->size.y, 0, 0);
@@ -229,6 +240,7 @@ void ui_button_init_func(fsl_ui_element *element, fsl_ui_element *parent,
     fsl_ui_element_type_set(element, FSL_UI_ELEMENT_TYPE_BUTTON);
     fsl_ui_element_texture_set(element, &texture[TEXTURE_BUTTON]);
     fsl_ui_element_uv_set(element, 0, 0, 16, 16);
+    fsl_ui_element_scale_set(element, settings.gui_scale, settings.gui_scale);
     fsl_ui_element_corner_size_set(element, 8);
     fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_ENTER, ui_button_enter_func, NULL);
     fsl_ui_element_callback_set(element, FSL_UI_EVENT_TYPE_LEAVE, ui_button_leave_func, NULL);
@@ -246,17 +258,11 @@ void ui_button_update_func(fsl_ui_element *element, i32 pos_x, i32 pos_y,
 {
     fsl_ui_element_position_set(element, 0, 0, 0, 0, pos_x, pos_y);
     fsl_ui_element_size_set(element, 0, 0, size_x, size_y);
-    fsl_ui_element_scale_set(element, settings.gui_scale, settings.gui_scale);
     fsl_ui_element_alignment_set(element, align_x, align_y);
 }
 
 void gui_menu_title_update(void)
 {
-    fsl_ui_element_position_set(&ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_TITLE],
-            render->size.x / 2, render->size.y / 2, 0, 0, 0, 0);
-    fsl_ui_element_scale_set(&ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_TITLE],
-            settings.gui_scale, settings.gui_scale);
-
     ui_button_update(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_TITLE_SINGLEPLAYER],
             0, 0,
             menu_button_size.x,
@@ -281,11 +287,6 @@ void gui_menu_title_update(void)
 
 void gui_menu_pause_update(void)
 {
-    fsl_ui_element_position_set(&ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_PAUSE],
-            render->size.x / 2, render->size.y / 2, 0, 0, 0, 0);
-    fsl_ui_element_scale_set(&ui_element_container_menu[UI_ELEMENT_MENU_CONTAINER_PAUSE],
-            settings.gui_scale, settings.gui_scale);
-
     ui_button_update(&ui_element_button_menu[UI_ELEMENT_MENU_BUTTON_PAUSE_RESUME],
             0, 0,
             menu_button_size.x,
@@ -488,12 +489,13 @@ void gui_menu_open_request_respond(void)
     else
         gui_cursor_disable();
 
-    gui_menu_stack_print();
+    if (MODE_INTERNAL_PRINT_MENU_STACK)
+        gui_menu_stack_print();
 }
 
 void gui_menu_stack_print(void)
 {
-    u32 i = 0;
+    i32 i = 0;
     hhc_menu_id menu_id = MENU_ID_NONE;
 
     printf("menu stack {\n");

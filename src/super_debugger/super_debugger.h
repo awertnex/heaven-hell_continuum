@@ -68,6 +68,5 @@ void super_debugger_draw(v2i32 render_size);
 
 void super_debugger_panel_config_height_set(b8 logger_panel_is_visible);
 void super_debugger_logger_scroll(i32 delta);
-void super_debugger_gui_scale_set(f32 scale);
 
 #endif /* HHC_SUPER_DEBUGGER_H */
