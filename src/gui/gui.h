@@ -91,6 +91,7 @@ extern fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT];
 u32 gui_init(v2i32 render_size);
 
 void gui_update(v2i32 render_size);
+void gui_bake(void);
 void gui_free(void);
 
 /**
@@ -103,19 +104,6 @@ void gui_start_ui_items(v2i32 render_size);
  */
 void gui_draw_ui_item(u32 item_id, f32 pos_x, f32 pos_y, v2i32 render_size);
 
-#if 0 /* TODO: undef */
-void update_menus(v2f32 render_size);
-void draw_button(Texture2D texture, Rectangle button,
-        v2i16 pos, u8 align_x, u8 align_y, u8 btn_state,
-        void (*func)(), const str *str);
-#endif /* TODO: undef */
-
-void btn_func_singleplayer();
-void btn_func_multiplayer();
-void btn_func_settings();
-void btn_func_back();
-void btn_func_unpause();
-void btn_func_quit_game();
-void btn_func_quit_world();
+void gui_hotbar_selected_set(i32 slot);
 
 #endif /* HHC_GUI_H */

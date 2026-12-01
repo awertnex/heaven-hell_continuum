@@ -32,16 +32,13 @@ and this project adheres to
 - add screen-space ambient occlusion. (SSAO)
 
 #### changed
-- update engine version to v0.19.0-beta.
+- update engine version to v0.20.0-beta.
 - change terrain noise sampling to be cached per axis.
 - put skybox drawing in its own function. (as oppose to being part of the giant
   function `world_draw()`)
 - make flashlight an actual spotlight and add smooth motion to it.
-
-#### deprecated
-- deprecate `hhc_chunk.mesh`, now it's `hhc_chunk.mesh_deprecated`,
-  and `hhc_chunk.mesh` is now a mesh pointer. (so it can be managed by a
-  chunk_draw)
+- `hhc_chunk.mesh` is now a mesh pointer so it can be allocated and managed by a
+  `chunk_draw` when there's mesh data.
 
 #### removed
 - since 'super debugger' is back; remove debug key bindings, now <Tab> shows

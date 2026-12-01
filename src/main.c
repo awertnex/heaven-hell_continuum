@@ -93,7 +93,10 @@ static void callback_framebuffer_size(i32 size_x, i32 size_y)
     g_buffer_init(&g_buf, render->size.x, render->size.y);
 
     gui_update(render->size);
+    gui_bake();
+
     super_debugger_update(render->size);
+    super_debugger_bake();
 }
 
 static void callback_key(GLFWwindow *window, int key, int scancode, int action, int mods)
@@ -150,8 +153,8 @@ static void bind_shader_uniforms(void)
     uniform.skybox.render_layer =
         glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "render_layer");
 
-    uniform.gizmo.color =
-        glGetUniformLocation(shader_p[SHADER_GIZMO_AXIS].asset.id, "gizmo_color");
+    uniform.gizmo.ndc_scale =
+        glGetUniformLocation(shader_p[SHADER_GIZMO_AXIS].asset.id, "ndc_scale");
 
     uniform.gizmo_chunk.render_size =
         glGetUniformLocation(shader_p[SHADER_GIZMO_CHUNK].asset.id, "render_size");
@@ -611,6 +614,11 @@ static void draw_world(void)
 
     /* ---- draw player target bounding box --------------------------------- */
 
+    if (settings.anti_aliasing)
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD_MSAA].fbo);
+    else
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD].fbo);
+
     glUseProgram(shader_p[SHADER_BOUNDING_BOX].asset.id);
     glUniformMatrix4fv(uniform.bounding_box.mat_perspective, 1, GL_FALSE,
             (GLfloat*)&player.camera.projection.perspective);
@@ -684,7 +692,6 @@ static void draw_world(void)
         glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD_MSAA].fbo);
     else
         glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD].fbo);
-
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     if (core.flag.debug && core.flag.hud)
@@ -709,11 +716,6 @@ static void draw_menus(void)
     hhc_block *blocks_p = fsl_mem_handle_get(hhc_blocks_buf);
     fsl_asset_metadata metadata = {0};
     u16 block_id = 0;
-
-    if (settings.anti_aliasing)
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD_MSAA].fbo);
-    else
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD].fbo);
 
     fsl_ui_start(TRUE);
     draw_hud();
@@ -754,7 +756,9 @@ static void draw_menus(void)
                         "ACCELERATION[%5.2f %5.2f %5.2f]\n"
                         "VELOCITY    [%5.2f %5.2f %5.2f]\n"
                         "SPEED       [%5.2f]\n\n",
-                        player.transform.pos.x, player.transform.pos.y, player.transform.pos.z,
+                        player.transform.pos.x,
+                        player.transform.pos.y,
+                        player.transform.pos.z,
                         floor(player.transform.pos.x),
                         floor(player.transform.pos.y),
                         floor(player.transform.pos.z),
@@ -762,9 +766,14 @@ static void draw_menus(void)
                         floorf((f32)player.ch.x / CHUNK_REGION_DIAMETER),
                         floorf((f32)player.ch.y / CHUNK_REGION_DIAMETER),
                         floorf((f32)player.ch.z / CHUNK_REGION_DIAMETER),
-                        player.transform.rot.y, player.transform.rot.z,
-                        player.kn.acceleration.x, player.kn.acceleration.y, player.kn.acceleration.z,
-                        player.kn.velocity.x, player.kn.velocity.y, player.kn.velocity.z,
+                        player.transform.rot.y,
+                        player.transform.rot.z,
+                        player.kn.acceleration.x,
+                        player.kn.acceleration.y,
+                        player.kn.acceleration.z,
+                        player.kn.velocity.x,
+                        player.kn.velocity.y,
+                        player.kn.velocity.z,
                         player.kn.speed),
                         SET_MARGIN, SET_MARGIN, 0, 0, 0,
                         COLOR_TEXT_DEFAULT);
@@ -903,7 +912,7 @@ static void draw_debug_gizmo_axis(void)
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     glBindVertexArray(mesh_p[MESH_GIZMO_AXIS].vao);
-    glUniform3f(uniform.gizmo.color, 1.0f, 0.0f, 0.0f);
+    glUniform2f(uniform.gizmo.ndc_scale, render->ndc_scale.x, render->ndc_scale.y);
     glDrawElementsInstanced(GL_TRIANGLES, mesh_p[MESH_GIZMO_AXIS].index_buf.len,
             GL_UNSIGNED_INT, NULL, 1);
 }
@@ -1011,6 +1020,7 @@ int main(int argc, char **argv)
     while (fsl_engine_is_running(&callback_framebuffer_size))
     {
         input_update(&player);
+        gui_update(render->size);
 
         if (core.flag.world_loaded)
             world_update(&player);

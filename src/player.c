@@ -176,9 +176,7 @@ void player_update(hhc_player *p, f64 dt)
 void player_hotbar_selected_set(hhc_player *p, u32 index)
 {
     p->hotbar_slot_selected = index;
-
-    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
-            0, 0, 0, 0, p->hotbar_slot_selected * 17 - 1, -1);
+    gui_hotbar_selected_set(index);
 }
 
 void player_hotbar_selected_advance(hhc_player *p, i32 delta)

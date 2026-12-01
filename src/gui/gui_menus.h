@@ -34,6 +34,7 @@
 /* ---- section: signatures ------------------------------------------------- */
 
 void gui_menus_init(void);
+void gui_menus_bake(void);
 
 void ui_button_init_func(fsl_ui_element *element, fsl_ui_element *parent,
         fsl_ui_event_func click_func);

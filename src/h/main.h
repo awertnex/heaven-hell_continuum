@@ -72,7 +72,7 @@ struct hhc_uniform
 
     struct /* gizmo */
     {
-        GLint color;
+        GLint ndc_scale;
     } gizmo;
 
     struct /* gizmo_chunk */

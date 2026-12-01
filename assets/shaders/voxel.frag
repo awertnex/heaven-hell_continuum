@@ -16,7 +16,7 @@ layout(location = 0) out vec4 g_pos;
 layout(location = 1) out vec4 g_normal;
 layout(location = 2) out vec4 g_albedo;
 
-layout(std430, binding = 2) readonly buffer ssbo_textures
+layout(std430, binding = 1) readonly buffer ssbo_textures
 {
     sampler2D textures[];
 };
@@ -41,9 +41,9 @@ uniform vec3 sky_light;
 uniform vec3 moon_light;
 uniform hhc_spotlight flashlight;
 in vec4 pos;
-in vec4 pos_view;
 in vec2 uv;
 in vec3 normal;
+in vec4 pos_view;
 in vec3 normal_view;
 in flat uint texture_id;
 in float block_light;

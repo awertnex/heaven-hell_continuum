@@ -32,7 +32,7 @@ enum ui_element_button_sdb_index
     UI_ELEMENT_SDB_BUTTON_COUNT
 }; /* ui_element_button_sdb_index */
 
-extern fsl_ui_element_panel_9_slice ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_COUNT];
+extern fsl_ui_element_panel ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_COUNT];
 extern fsl_ui_element_button ui_element_sdb_button[UI_ELEMENT_SDB_BUTTON_COUNT];
 
 void super_debugger_init(v2i32 render_size);
@@ -56,6 +56,7 @@ void super_debugger_button_init_func(fsl_ui_element *button, fsl_ui_element *par
 void super_debugger_button_update_func(fsl_ui_element *button, i32 row);
 
 void super_debugger_update(v2i32 render_size);
+void super_debugger_bake(void);
 
 /**
  *  @brief draw super-debugger.

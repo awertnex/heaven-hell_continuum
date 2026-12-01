@@ -37,11 +37,14 @@ fsl_ui_element_sprite ui_element_sprite[UI_ELEMENT_COUNT] = {0};
 
 u32 gui_init(v2i32 render_size)
 {
+    fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
     u32 button_count = BTN_COUNT;
 
     if (fsl_mesh_load(&ui_item_data_internal.mesh_unit_cube,
                 "Unit Cube", "unit_cube", "unit_cube.obj", GAME_DIR_NAME_MODELS) != FSL_ERR_SUCCESS)
         return *GAME_ERR;
+
+    /* ---- UI items -------------------------------------------------------- */
 
     glBindVertexArray(ui_item_data_internal.mesh_unit_cube.vao);
 
@@ -70,8 +73,56 @@ u32 gui_init(v2i32 render_size)
 
     ui_item_data_internal.camera_distance = 3.0;
 
+    /* ---- GUI elements ---------------------------------------------------- */
+
+    /* element: crosshair */
+    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
+            FSL_UI_ELEMENT_TYPE_SPRITE);
+    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
+            &texture_p[TEXTURE_CROSSHAIR]);
+    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 16, 16);
+    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 8, 8);
+    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0);
+    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_CROSSHAIR]);
+
+    /* element: hotbar */
+    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
+            FSL_UI_ELEMENT_TYPE_SPRITE);
+    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
+            &texture_p[TEXTURE_HOTBAR]);
+    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
+    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
+    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 1);
+    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR]);
+
+    /* element: hotbar selected */
+    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
+            FSL_UI_ELEMENT_TYPE_SPRITE);
+    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
+            &texture_p[TEXTURE_HOTBAR]);
+    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 16, 18, 18);
+    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 0, 18, 18);
+    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], -1, -1);
+    fsl_ui_element_attach(&ui_element_sprite[UI_ELEMENT_HOTBAR],
+            &ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
+    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
+
+    /* element: container inventory survival */
+    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+            FSL_UI_ELEMENT_TYPE_SPRITE);
+    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+            &texture_p[TEXTURE_CONTAINER_INVENTORY_SURVIVAL]);
+    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+            0, 0, 177, 177);
+    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+            0, 0, 177, 177);
+    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+            0, 0);
+    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL]);
+
     gui_menus_init();
     gui_update(render_size);
+    gui_bake();
 
     *GAME_ERR = FSL_ERR_SUCCESS;
     return *GAME_ERR;
@@ -84,52 +135,31 @@ cleanup:
 
 void gui_update(v2i32 render_size)
 {
-    fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
-
     /* element: crosshair */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], FSL_UI_ELEMENT_TYPE_SPRITE);
-    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], &texture_p[TEXTURE_CROSSHAIR]);
-    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 16, 16);
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
             render_size.x / 2, render_size.y / 2, 0, 0, 0, 0);
-    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 8, 8);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
-            settings.gui_scale, settings.gui_scale);
-    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0);
 
     /* element: hotbar */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], FSL_UI_ELEMENT_TYPE_SPRITE);
-    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], &texture_p[TEXTURE_HOTBAR]);
-    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             render_size.x / 2, render_size.y, 0, 0, 0, -4);
-    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
-            settings.gui_scale, settings.gui_scale);
-    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 1);
-
-    /* element: hotbar selected */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], FSL_UI_ELEMENT_TYPE_SPRITE);
-    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], &texture_p[TEXTURE_HOTBAR]);
-    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 16, 18, 18);
-    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 0, 0, 0, -1, -1);
-    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 0, 18, 18);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
-            settings.gui_scale, settings.gui_scale);
-    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], -1, -1);
-    fsl_ui_element_attach(&ui_element_sprite[UI_ELEMENT_HOTBAR], &ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
 
     /* element: container inventory survival */
-    fsl_ui_element_type_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL], FSL_UI_ELEMENT_TYPE_SPRITE);
-    fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
-            &texture_p[TEXTURE_CONTAINER_INVENTORY_SURVIVAL]);
-    fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL], 0, 0, 177, 177);
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             render_size.x / 2, render_size.y / 2, 0, 0, 0, 0);
-    fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL], 0, 0, 177, 177);
-    fsl_ui_element_scale_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
-            settings.gui_scale, settings.gui_scale);
-    fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL], 0, 0);
+}
+
+void gui_bake(void)
+{
+    u32 i = 0;
+
+    for (i = 0; i < UI_ELEMENT_COUNT; ++i)
+    {
+        fsl_ui_element_scale_set(&ui_element_sprite[i],
+                settings.gui_scale, settings.gui_scale);
+        fsl_ui_element_bake(&ui_element_sprite[i]);
+    }
+
+    gui_menus_bake();
 }
 
 void gui_free(void)
@@ -210,253 +240,9 @@ void gui_draw_ui_item(u32 item_id, f32 pos_x, f32 pos_y, v2i32 render_size)
         GL_UNSIGNED_INT, NULL, 1);
 }
 
-#ifdef FUCK /* TODO: undef FUCK */
-void update_menus(v2f32 render_size)
+void gui_hotbar_selected_set(i32 slot)
 {
-    if (!menu_index_cur)
-        return;
-
-    switch (menu_index_cur)
-    {
-        case MENU_TITLE:
-            if (!is_menu_ready)
-            {
-                menu_layer[state_menu_depth] = MENU_TITLE;
-                menu_index_cur = MENU_TITLE;
-                memset(buttons, 0, BTN_COUNT);
-                buttons[BTN_SINGLEPLAYER] = 1;
-                buttons[BTN_MULTIPLAYER] = 1;
-                buttons[BTN_SETTINGS] = 1;
-                buttons[BTN_QUIT] = 1;
-                is_menu_ready = 1;
-            }
-
-            /*jump*/
-            draw_texture_a(texture_bg, rect_bg, (Rectangle){0.0f, 0.0f, 16.0f, 16.0f},
-                    (v2i16){0, 0}, (v2i16){4, 4},
-                    COL_TEXTURE_DEFAULT);
-            draw_texture_a(texture_bg, rect_bg, (Rectangle){0.0f, 0.0f, 24.0f, 16.0f},
-                    (v2i16){0, 64}, (v2i16){4, 4},
-                    COL_TEXTURE_DEFAULT);
-            draw_texture_a(texture_bg, rect_bg, (Rectangle){0.0f, 0.0f, 32.0f, 32.0f},
-                    (v2i16){0, 128}, (v2i16){4, 4},
-                    COL_TEXTURE_DEFAULT);
-
-            draw_text(font, GAME_VERSION,
-                    (v2i16){6, render_size.y - 3},
-                    FONT_SIZE_DEFAULT, 2, 0, 2, COL_TEXT_DEFAULT);
-
-            draw_text(font, GAME_AUTHOR,
-                    (v2i16){render_size.x - 2, render_size.y - 3},
-                    FONT_SIZE_DEFAULT, 2, 2, 2, COL_TEXT_DEFAULT);
-
-            rlBegin(RL_QUADS);
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos},
-                    1, 1,
-                    BTN_SINGLEPLAYER,
-                    &btn_func_singleplayer,
-                    "Singleplayer");
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos + ((button.height + button_spacing_vertical) * setting.gui_scale)},
-                    1, 1,
-                    BTN_MULTIPLAYER,
-                    &btn_func_multiplayer,
-                    "Multiplayer");
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos + (((button.height + button_spacing_vertical) * 2) * setting.gui_scale)},
-                    1, 1,
-                    BTN_SETTINGS,
-                    &btn_func_settings,
-                    "Settings");
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos + (((button.height + button_spacing_vertical) * 3) * setting.gui_scale)},
-                    1, 1,
-                    BTN_QUIT,
-                    &btn_func_quit,
-                    "Quit Game");
-
-            rlEnd();
-            rlSetTexture(0);
-            break;
-
-        case MENU_SETTINGS:
-            if (!is_menu_ready)
-            {
-                menu_layer[state_menu_depth] = MENU_SETTINGS;
-                memset(buttons, 0, BTN_COUNT);
-                buttons[BTN_DONE] = 1;
-                buttons[BTN_FOV] = 1;
-                buttons[BTN_AUDIO] = 1;
-                buttons[BTN_SETTINGS_VIDEO] = 1;
-                buttons[BTN_CONTROLS] = 1;
-                is_menu_ready = 1;
-            }
-
-            rlBegin(RL_QUADS);
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos},
-                    1, 1,
-                    BTN_DONE,
-                    &btn_func_back,
-                    "Done");
-
-            rlEnd();
-            rlSetTexture(0);
-            break;
-
-        case MENU_SETTINGS_GAME:
-            if (!is_menu_ready)
-            {
-                menu_layer[state_menu_depth] = MENU_SETTINGS_GAME;
-                memset(buttons, 0, BTN_COUNT);
-                buttons[BTN_DONE] = 1;
-                buttons[BTN_FOV] = 1;
-                buttons[BTN_AUDIO] = 1;
-                buttons[BTN_SETTINGS_VIDEO] = 1;
-                buttons[BTN_CONTROLS] = 1;
-                is_menu_ready = 1;
-            }
-
-            rlBegin(RL_QUADS);
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos},
-                    1, 1,
-                    BTN_DONE,
-                    &btn_func_back,
-                    "Done");
-
-            rlEnd();
-            rlSetTexture(0);
-            break;
-
-
-        case MENU_GAME_PAUSE:
-            if (!is_menu_ready)
-            {
-                menu_layer[state_menu_depth] = MENU_GAME_PAUSE;
-                memset(buttons, 0, BTN_COUNT);
-                buttons[BTN_UNPAUSE] = 1;
-                buttons[BTN_SETTINGS] = 1;
-                buttons[BTN_QUIT_WORLD] = 1;
-                is_menu_ready = 1;
-            }
-
-            rlBegin(RL_QUADS);
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos},
-                    1, 1,
-                    BTN_UNPAUSE,
-                    &btn_func_unpause,
-                    "Unpause");
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos + ((button.height + button_spacing_vertical) * setting.gui_scale)},
-                    1, 1,
-                    BTN_SETTINGS,
-                    &btn_func_settings,
-                    "Settings");
-
-            draw_button(texture_hud_widgets, button,
-                    (v2i16){render_size.x / 2, game_menu_pos + (((button.height + button_spacing_vertical) * 4) * setting.gui_scale)},
-                    1, 1,
-                    BTN_QUIT,
-                    &btn_func_quit_world,
-                    "Quit World");
-
-            rlEnd();
-            rlSetTexture(0);
-            break;
-    }
+    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
+            0, 0, 0, 0, slot * 17 - 1, -1);
+    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
 }
-
-/* align_x = (0 = left, 1 = center, 2 = right);
-   align_y = (0 = top, 1 = center, 2 = bottom); */
-void draw_button(Texture2D texture, Rectangle button, v2i16 pos,
-        u8 align_x, u8 align_y, u8 btn_state, void (*func)(), const str *str)
-{
-    switch (align_x)
-    {
-        case 1:
-            pos.x -= ((button.width * setting.gui_scale) / 2);
-            break;
-
-        case 2:
-            pos.x -= (button.width * setting.gui_scale);
-            break;
-    };
-
-    switch (align_y)
-    {
-        case 1:
-            pos.y -= ((button.height * setting.gui_scale) / 2);
-            break;
-
-        case 2:
-            pos.y -= (button.height * setting.gui_scale);
-            break;
-    };
-
-    if (buttons[btn_state])
-    {
-        if (is_range_within_f(cursor.x,
-                    pos.x, pos.x + (button.width * setting.gui_scale))
-                && is_range_within_f(cursor.y,
-                    pos.y, pos.y + (button.height * setting.gui_scale)))
-        {
-            draw_texture(texture, button, pos,
-                    (v2i16){setting.gui_scale, setting.gui_scale},
-                    0, 0, ColorTint(COL_TEXTURE_DEFAULT, TINT_BUTTON_HOVER));
-
-            if (IsMouseButtonPressed(0))
-                func();
-        }
-        else
-            draw_texture(texture, button, pos,
-                    (v2i16){setting.gui_scale, setting.gui_scale},
-                    0, 0, COL_TEXTURE_DEFAULT);
-
-        if (str)
-            draw_text(font, str,
-                    (v2i16){pos.x + ((button.width * setting.gui_scale) / 2), pos.y + ((button.height * setting.gui_scale) / 2)},
-                    FONT_SIZE_DEFAULT, 1, align_x, align_y, COL_TEXT_DEFAULT);
-
-    } else draw_texture(texture, button_inactive, pos,
-            (v2i16){setting.gui_scale, setting.gui_scale},
-            0, 0, COL_TEXTURE_DEFAULT);
-}
-
-void btn_func_unpause()
-{
-    menu_index_cur = 0;
-    state_menu_depth = 0;
-    is_menu_ready = 0;
-    flag &= ~FLAG_PAUSED;
-    lily.flag &= ~FLAG_MENU_OPEN;
-    lily.container_state = 0;
-}
-
-void btn_func_quit_world()
-{
-    menu_index_cur = MENU_TITLE;
-    state_menu_depth = 1;
-    is_menu_ready = 0;
-    /* TODO: save and unload world */
-    flag &= ~FLAG_WORLD_LOADED;
-}
-
-void btn_func_back()
-{
-    menu_layer[state_menu_depth] = 0;
-    --state_menu_depth;
-    menu_index_cur = menu_layer[state_menu_depth];
-    is_menu_ready = 0;
-}
-#endif /* TODO: undef FUCK */
