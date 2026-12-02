@@ -108,7 +108,7 @@ static void callback_key(GLFWwindow *window, int key, int scancode, int action, 
 #if GAME_RELEASE_BUILD
     (void)key;
     (void)action;
-#else
+#elif MODE_INTERNAL_FAST_QUIT
     if (key == GLFW_KEY_Q && action == GLFW_PRESS)
         fsl_request_engine_close();
 #endif /* GAME_RELEASE_BUILD */
@@ -446,6 +446,10 @@ skip_hud_draw:
     {
         case MENU_ID_TITLE:
             gui_menu_title_draw();
+            break;
+
+        case MENU_ID_SETTINGS:
+            gui_menu_settings_draw();
             break;
 
         case MENU_ID_PAUSE:

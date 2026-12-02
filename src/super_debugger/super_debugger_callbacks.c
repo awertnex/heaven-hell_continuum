@@ -119,8 +119,11 @@ void super_debugger_button_click_func_toggle_chunk_gizmo(fsl_ui_event event, voi
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
                 "Chunk Gizmo On\n");
     else
+    {
+        core.debug.chunk_gizmo_legend = 0;
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
                 "Chunk Gizmo Off\n");
+    }
 }
 
 void super_debugger_button_click_func_toggle_chunk_scheduler_visualizer(fsl_ui_event event, void *data)
