@@ -165,7 +165,7 @@ void super_debugger_draw(v2i32 render_size)
     b8 setting_is_active[UI_ELEMENT_SDB_BUTTON_COUNT] = {0};
     u32 color_setting_on = COLOR_TEXT_ENABLED;
     i32 logger_panel_height =
-        ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].transform.baked.size.y - SET_MARGIN * 2;
+        ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER].transform.baked.size.y - SET_MARGIN * settings.gui_scale;
     fsl_log_entry *log_entry = NULL;
     u32 index = 0;
     i32 i = 0;
@@ -201,7 +201,7 @@ void super_debugger_draw(v2i32 render_size)
     for (i = 0; i < UI_ELEMENT_SDB_BUTTON_COUNT; ++i)
     {
         fsl_text_push(str_sdb_button_text_internal[i],
-                SET_MARGIN * 3,
+                ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG].transform.baked.pos.x + SET_MARGIN * settings.gui_scale,
                 ui_element_sdb_button[i].transform.baked.pos.y +
                 ui_element_sdb_button[i].transform.baked.size.y / 2.0f,
                 0, FSL_TEXT_ALIGN_CENTER, 0,
