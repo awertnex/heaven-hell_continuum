@@ -5,7 +5,7 @@
 
 #define MODE_INTERNAL_VSYNC                         0
 #define MODE_INTERNAL_SKIP_TITLE_MENU               0
-#define MODE_INTERNAL_PRINT_MENU_STACK              0
+#define MODE_INTERNAL_PRINT_MENU_STACK              1
 
 /* ---- section: cheats ----------------------------------------------------- */
 

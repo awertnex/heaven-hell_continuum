@@ -36,6 +36,15 @@ enum ui_element_menu_title_index
     UI_ELEMENT_MENU_TITLE_COUNT
 }; /* ui_element_menu_title_index */
 
+enum ui_element_menu_settings_index
+{
+    UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM,
+    UI_ELEMENT_MENU_SETTINGS_CONTAINER,
+    UI_ELEMENT_MENU_SETTINGS_BUTTON_RENDER_DISTANCE,
+    UI_ELEMENT_MENU_SETTINGS_BUTTON_APPLY,
+    UI_ELEMENT_MENU_SETTINGS_COUNT
+}; /* ui_element_menu_settings_index */
+
 enum ui_element_menu_pause_index
 {
     UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM,
@@ -55,6 +64,7 @@ static str str_menu_id_name_internal[MENU_ID_COUNT][FSL_ID_CAP] =
 {
     "none",
     "title",
+    "settings",
     "pause",
     "world load",
     "inventory"
@@ -71,6 +81,10 @@ static u32 gui_menu_capability_def_internal[MENU_ID_COUNT] =
     FLAG_MENU_USE_PLAYER_CAMERA,
 
     /* title */
+    FLAG_MENU_USE_CURSOR |
+        FLAG_MENU_CAN_PAUSE,
+
+    /* settings */
     FLAG_MENU_USE_CURSOR |
         FLAG_MENU_CAN_PAUSE,
 
@@ -137,8 +151,8 @@ static void ui_button_click_func_menu_title_singleplayer(fsl_ui_event event, voi
 static void ui_button_click_func_menu_title_multiplayer(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_title_settings(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_title_quit(fsl_ui_event event, void *data);
+static void ui_button_click_func_menu_settings(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_pause_resume(fsl_ui_event event, void *data);
-static void ui_button_click_func_menu_pause_settings(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_pause_quit_to_title(fsl_ui_event event, void *data);
 
 /* ---- section: implementation --------------------------------------------- */
@@ -205,7 +219,7 @@ void gui_menus_init(void)
             ui_button_click_func_menu_title_multiplayer);
     ui_button_init(&ui_element_menu_title[UI_ELEMENT_MENU_TITLE_BUTTON_SETTINGS],
             &ui_element_menu_title[UI_ELEMENT_MENU_TITLE_CONTAINER],
-            ui_button_click_func_menu_title_settings);
+            ui_button_click_func_menu_settings);
     ui_button_init(&ui_element_menu_title[UI_ELEMENT_MENU_TITLE_BUTTON_QUIT],
             &ui_element_menu_title[UI_ELEMENT_MENU_TITLE_CONTAINER],
             ui_button_click_func_menu_title_quit);
@@ -216,7 +230,7 @@ void gui_menus_init(void)
             ui_button_click_func_menu_pause_resume);
     ui_button_init(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_BUTTON_SETTINGS],
             &ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_CONTAINER],
-            ui_button_click_func_menu_pause_settings);
+            ui_button_click_func_menu_settings);
     ui_button_init(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_BUTTON_QUIT],
             &ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_CONTAINER],
             ui_button_click_func_menu_pause_quit_to_title);
@@ -225,6 +239,7 @@ void gui_menus_init(void)
 
     gui_menu_level_def_internal[MENU_ID_NONE] = 0;
     gui_menu_level_def_internal[MENU_ID_TITLE] = 1;
+    gui_menu_level_def_internal[MENU_ID_SETTINGS] = 2;
     gui_menu_level_def_internal[MENU_ID_PAUSE] = 1;
     gui_menu_level_def_internal[MENU_ID_WORLD_LOAD] = 1;
     gui_menu_level_def_internal[MENU_ID_INVENTORY] = 1;
@@ -274,7 +289,7 @@ void gui_menus_bake(void)
     fsl_ui_element_bake(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM]);
 }
 
-void ui_button_init_func(fsl_ui_element *element, fsl_ui_element *parent,
+void ui_button_init(fsl_ui_element *element, fsl_ui_element *parent,
         fsl_ui_event_func click_func)
 {
     fsl_texture *texture = fsl_mem_handle_get(hhc_texture_buf);
@@ -298,7 +313,7 @@ void ui_button_init_func(fsl_ui_element *element, fsl_ui_element *parent,
     fsl_ui_element_bake(element);
 }
 
-void ui_button_update_func(fsl_ui_element *element, i32 pos_x, i32 pos_y,
+void ui_button_update(fsl_ui_element *element, i32 pos_x, i32 pos_y,
         i32 size_x, i32 size_y, i32 align_x, i32 align_y)
 {
     fsl_ui_element_position_set(element, 0, 0, 0, 0, pos_x, pos_y);
@@ -538,6 +553,12 @@ void gui_menu_open_request_respond(void)
             use_cursor = TRUE;
             break;
 
+        case MENU_ID_SETTINGS:
+            gui_menu_stack_push_internal(menu_id);
+            core.flag.paused = TRUE;
+            use_cursor = TRUE;
+            break;
+
         case MENU_ID_PAUSE:
             if (core.flag.world_loaded)
             {
@@ -554,6 +575,8 @@ void gui_menu_open_request_respond(void)
                     use_cursor = TRUE;
                 }
             }
+            else if (menu_is_open && menu_stack_internal.i > 1)
+                gui_menu_stack_pop_internal();
             break;
 
         case MENU_ID_WORLD_LOAD:
@@ -616,13 +639,6 @@ static void ui_button_click_func_menu_title_multiplayer(fsl_ui_event event, void
     ui_button_click_func(event, data);
 }
 
-static void ui_button_click_func_menu_title_settings(fsl_ui_event event, void *data) /* TODO: make this function */
-{
-    ui_button_click_func(event, data);
-
-    core.request.menu_settings_enter = TRUE;
-}
-
 static void ui_button_click_func_menu_title_quit(fsl_ui_event event, void *data)
 {
     ui_button_click_func(event, data);
@@ -630,17 +646,16 @@ static void ui_button_click_func_menu_title_quit(fsl_ui_event event, void *data)
     fsl_request_engine_close();
 }
 
+static void ui_button_click_func_menu_settings(fsl_ui_event event, void *data)
+{
+    ui_button_click_func(event, data);
+    gui_request_menu_open(MENU_ID_SETTINGS);
+}
+
 static void ui_button_click_func_menu_pause_resume(fsl_ui_event event, void *data)
 {
     ui_button_click_func(event, data);
     gui_request_menu_open(MENU_ID_NONE);
-}
-
-static void ui_button_click_func_menu_pause_settings(fsl_ui_event event, void *data) /* TODO: make this function */
-{
-    ui_button_click_func(event, data);
-
-    core.request.menu_settings_enter = TRUE;
 }
 
 static void ui_button_click_func_menu_pause_quit_to_title(fsl_ui_event event, void *data) /* TODO: make this function */

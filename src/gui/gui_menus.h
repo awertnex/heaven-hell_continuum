@@ -22,24 +22,15 @@
  */
 #define FLAG_MENU_USE_PLAYER_CAMERA (1 << 2)
 
-/* ---- section: definitions: function macros ------------------------------- */
-
-#define ui_button_init(element, parent, click_func) \
-    ui_button_init_func((fsl_ui_element*)(element), (fsl_ui_element*)(parent), (click_func))
-
-#define ui_button_update(element, pos_x, pos_y, size_x, size_y, align_x, align_y) \
-    ui_button_update_func((fsl_ui_element*)(element), (pos_x), (pos_y), \
-            (size_x), (size_y), (align_x), (align_y))
-
 /* ---- section: signatures ------------------------------------------------- */
 
 void gui_menus_init(void);
 void gui_menus_bake(void);
 
-void ui_button_init_func(fsl_ui_element *element, fsl_ui_element *parent,
+void ui_button_init(fsl_ui_element *element, fsl_ui_element *parent,
         fsl_ui_event_func click_func);
 
-void ui_button_update_func(fsl_ui_element *element, i32 pos_x, i32 pos_y,
+void ui_button_update(fsl_ui_element *element, i32 pos_x, i32 pos_y,
         i32 size_x, i32 size_y, i32 align_x, i32 align_y);
 
 void gui_cursor_enable(void);

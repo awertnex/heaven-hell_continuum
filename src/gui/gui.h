@@ -36,56 +36,6 @@ enum menu_index
     MENU_COUNT
 }; /* menu_index */
 
-enum button_index
-{
-    /* ---- title screen ---------------------------------------------------- */
-
-    BTN_SINGLEPLAYER = 0,
-    BTN_MULTIPLAYER,
-    BTN_SETTINGS,
-    BTN_QUIT,
-
-    /* ---- world menu ------------------------------------------------------ */
-
-    BTN_UNPAUSE = 0,
-    BTN_ENABLE_LAN_CONNECTION,
-
-    /* ---- settings -------------------------------------------------------- */
-
-    BTN_DONE = 0,
-    BTN_FOV,
-    BTN_SETTINGS_AUDIO,
-    BTN_SETTINGS_VIDEO,
-    BTN_CONTROLS,
-
-    /* ---- hotbar slots ---------------------------------------------------- */
-
-    BTN_HOTBAR_1,
-    BTN_HOTBAR_2,
-    BTN_HOTBAR_3,
-    BTN_HOTBAR_4,
-    BTN_HOTBAR_5,
-    BTN_HOTBAR_6,
-    BTN_HOTBAR_7,
-    BTN_HOTBAR_8,
-    BTN_HOTBAR_9,
-
-    /* ---- functional ------------------------------------------------------ */
-
-    BTN_ITEM_IN_1,
-    BTN_ITEM_IN_2,
-    BTN_ITEM_IN_3,
-    BTN_ITEM_IN_4,
-    BTN_ITEM_IN_5,
-    BTN_ITEM_IN_6,
-    BTN_ITEM_IN_7,
-    BTN_ITEM_IN_8,
-    BTN_ITEM_IN_9,
-    BTN_ITEM_OUT_1,
-    BTN_ITEM_OUT_2,
-    BTN_ITEM_OUT_3
-}; /* button_index */
-
 extern fsl_ui_element ui_element_sprite[UI_ELEMENT_COUNT];
 
 /**
@@ -98,7 +48,7 @@ void gui_bake(void);
 void gui_free(void);
 
 /**
- *  @brief bind correct resources to start drawing UI items.
+ *  @brief bind resources to start drawing UI items.
  */
 void gui_start_ui_items(v2i32 render_size);
 
