@@ -29,7 +29,6 @@ and this project adheres to
   so, I brought it back, with its original name)
     - moved to engine as plug-in.
 - add screen-space ambient occlusion. (toggled via super-debugger)
-- add build option`chunk_db`: build chunk debug tools only.
 
 #### changed
 - update engine version to v0.20.2-beta.

@@ -71,6 +71,9 @@ void super_debugger_button_click_func_toggle_trans_blocks(fsl_ui_event event, vo
 {
     super_debugger_button_click_func(event, data);
 
+    if (!core.flag.world_loaded)
+        return;
+
     core.debug.trans_blocks ^= 1;
 
     if (core.debug.trans_blocks)
@@ -99,6 +102,9 @@ void super_debugger_button_click_func_toggle_chunk_bounds(fsl_ui_event event, vo
 {
     super_debugger_button_click_func(event, data);
 
+    if (!core.flag.world_loaded)
+        return;
+
     core.debug.chunk_bounds ^= 1;
 
     if (core.debug.chunk_bounds)
@@ -112,6 +118,9 @@ void super_debugger_button_click_func_toggle_chunk_bounds(fsl_ui_event event, vo
 void super_debugger_button_click_func_toggle_chunk_gizmo(fsl_ui_event event, void *data)
 {
     super_debugger_button_click_func(event, data);
+
+    if (!core.flag.world_loaded)
+        return;
 
     core.debug.chunk_gizmo ^= 1;
 
@@ -129,6 +138,9 @@ void super_debugger_button_click_func_toggle_chunk_gizmo(fsl_ui_event event, voi
 void super_debugger_button_click_func_toggle_chunk_scheduler_visualizer(fsl_ui_event event, void *data)
 {
     super_debugger_button_click_func(event, data);
+
+    if (!core.flag.world_loaded)
+        return;
 
     core.debug.chunk_scheduler_visualizer ^= 1;
 
@@ -171,6 +183,9 @@ void super_debugger_button_click_func_toggle_screen_space_ambient_occlusion(fsl_
 void super_debugger_button_click_func_cycle_chunk_renderer(fsl_ui_event event, void *data)
 {
     super_debugger_button_click_func(event, data);
+
+    if (!core.flag.world_loaded)
+        return;
 
     core.debug.chunk_draw_version = (core.debug.chunk_draw_version + 1) % 3;
 
