@@ -60,16 +60,11 @@ void super_debugger_button_click_func_toggle_logger(fsl_ui_event event, void *da
     super_debugger_panel_config_height_set(core.debug.logger);
 
     if (core.debug.logger)
-    {
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
                 "Logger Panel On\n");
-    }
     else
-    {
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
                 "Logger Panel Off\n");
-
-    }
 }
 
 void super_debugger_button_click_func_toggle_trans_blocks(fsl_ui_event event, void *data)
@@ -80,10 +75,10 @@ void super_debugger_button_click_func_toggle_trans_blocks(fsl_ui_event event, vo
 
     if (core.debug.trans_blocks)
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Transparent Blocks On\n");
+                "Transparent Blocks On\n");
     else
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Transparent Blocks Off\n");
+                "Transparent Blocks Off\n");
 }
 
 void super_debugger_button_click_func_toggle_bounding_boxes(fsl_ui_event event, void *data)
@@ -94,10 +89,10 @@ void super_debugger_button_click_func_toggle_bounding_boxes(fsl_ui_event event, 
 
     if (core.debug.bounding_boxes)
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Bounding Boxes On\n");
+                "Bounding Boxes On\n");
     else
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Bounding Boxes Off\n");
+                "Bounding Boxes Off\n");
 }
 
 void super_debugger_button_click_func_toggle_chunk_bounds(fsl_ui_event event, void *data)
@@ -108,10 +103,10 @@ void super_debugger_button_click_func_toggle_chunk_bounds(fsl_ui_event event, vo
 
     if (core.debug.chunk_bounds)
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Chunk Boundaries On\n");
+                "Chunk Boundaries On\n");
     else
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Chunk Boundaries Off\n");
+                "Chunk Boundaries Off\n");
 }
 
 void super_debugger_button_click_func_toggle_chunk_gizmo(fsl_ui_event event, void *data)
@@ -122,10 +117,10 @@ void super_debugger_button_click_func_toggle_chunk_gizmo(fsl_ui_event event, voi
 
     if (core.debug.chunk_gizmo)
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Chunk Gizmo On\n");
+                "Chunk Gizmo On\n");
     else
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Chunk Gizmo Off\n");
+                "Chunk Gizmo Off\n");
 }
 
 void super_debugger_button_click_func_toggle_chunk_scheduler_visualizer(fsl_ui_event event, void *data)
@@ -136,10 +131,10 @@ void super_debugger_button_click_func_toggle_chunk_scheduler_visualizer(fsl_ui_e
 
     if (core.debug.chunk_scheduler_visualizer)
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Chunk Scheduler Visualizer On\n");
+                "Chunk Scheduler Visualizer On\n");
     else
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                "View Chunk Scheduler Visualizer Off\n");
+                "Chunk Scheduler Visualizer Off\n");
 }
 
 void super_debugger_button_click_func_toggle_anti_aliasing(fsl_ui_event event, void *data)
