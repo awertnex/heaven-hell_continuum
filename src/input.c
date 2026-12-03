@@ -8,6 +8,7 @@
 
 #include "chunking/chunking.h"
 #include "gui/gui_menus.h"
+#include "settings/settings.h"
 
 #include "h/main.h"
 #include "h/assets.h"
@@ -236,19 +237,19 @@ void input_update(hhc_player *p)
 
             if (fsl_is_mouse_press(bind_build_or_use))
             {
-                block_place(p->hit, p->hotbar_slots[p->hotbar_slot_selected].id);
+                block_place(p->hit, p->hotbar_slots[settings.hotbar_slot_selected].id);
             }
 
             if (fsl_is_key_press(bind_sample_block))
             {
-                p->hotbar_slots[p->hotbar_slot_selected].id = GET_BLOCK_ID(*p->hit.block);
+                p->hotbar_slots[settings.hotbar_slot_selected].id = GET_BLOCK_ID(*p->hit.block);
             }
         }
 
         for (i = 0; i < CONTAINER_HOTBAR_SLOTS_MAX; ++i)
         {
             if (fsl_is_key_press(bind_hotbar[0][i]) || fsl_is_key_press(bind_hotbar[1][i]))
-                player_hotbar_selected_set(p, fsl_mod_i32(i - 1, CONTAINER_HOTBAR_SLOTS_MAX));
+                settings_hotbar_slot_selected_set(fsl_mod_i32(i - 1, CONTAINER_HOTBAR_SLOTS_MAX));
         }
 
         if (fsl_is_key_press(bind_inventory))

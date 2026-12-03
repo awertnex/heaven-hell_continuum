@@ -24,6 +24,7 @@ typedef struct hhc_settings
     u32 chunk_tab_center;
     chunk_work_budget frame_budget;
 
+    u32 hotbar_slot_selected; /* player selected hotbar slot */
     f64 reach_distance; /* player reach (arm length) */
 
     /* ---- controls -------------------------------------------------------- */
@@ -63,5 +64,7 @@ void settings_update(void);
 void settings_gui_scale_set(f32 scale);
 void settings_render_distance_set(u32 distance);
 void settings_mouse_sensitivity_set(u32 sensitivity);
+void settings_hotbar_slot_selected_set(u32 slot);
+void settings_hotbar_slot_selected_advance(i32 delta);
 
 #endif /* HHC_SETTINGS_H */

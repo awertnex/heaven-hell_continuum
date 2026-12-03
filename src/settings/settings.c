@@ -5,6 +5,7 @@
 #include "deps/fossil/memory/memory.h"
 
 #include "../h/common.h"
+#include "../h/container.h"
 #include "../h/diagnostics.h"
 #include "../h/player.h"
 
@@ -138,4 +139,21 @@ void settings_mouse_sensitivity_set(u32 sensitivity)
 
     settings.mouse_sensitivity = (f32)fsl_clamp_u32(sensitivity,
             SET_MOUSE_SENSITIVITY_MIN, SET_MOUSE_SENSITIVITY_MAX) * SET_MOUSE_SENSITIVITY_RATE;
+}
+
+void settings_hotbar_slot_selected_set(u32 slot)
+{
+    settings.hotbar_slot_selected = slot;
+}
+
+void settings_hotbar_slot_selected_advance(i32 delta)
+{
+    i32 index = settings.hotbar_slot_selected + delta;
+
+    if (index >= CONTAINER_HOTBAR_SLOTS_MAX)
+        index = 0;
+    else if (index < 0)
+        index = CONTAINER_HOTBAR_SLOTS_MAX - 1;
+
+    settings_hotbar_slot_selected_set(index);
 }

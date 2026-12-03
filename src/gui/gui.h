@@ -58,6 +58,6 @@ void gui_start_ui_items(v2i32 render_size);
  */
 void gui_draw_ui_item(u32 item_id, f32 pos_x, f32 pos_y, v2i32 render_size);
 
-void gui_hotbar_selected_set(i32 slot);
+void gui_hotbar_slot_selected_bake(void);
 
 #endif /* HHC_GUI_H */

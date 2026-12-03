@@ -94,7 +94,9 @@ static void callback_framebuffer_size(i32 size_x, i32 size_y)
     fsl_fbo_realloc(&fbo_p[FBO_POST_PROCESSING], render->size.x, render->size.y, FALSE, 0);
     g_buffer_init(&g_buf, render->size.x, render->size.y);
 
+    gui_update(render->size);
     gui_bake();
+    super_debugger_update(render->size);
     super_debugger_bake();
     chunk_debug_chunk_gizmo_ui_bake();
 }
@@ -125,7 +127,7 @@ static void callback_scroll(GLFWwindow *window, double xoffset, double yoffset)
         player.camera.zoom =
             fsl_clamp_f64(player.camera.zoom + yoffset * FSL_CAMERA_ZOOM_SPEED, 0.0f, FSL_CAMERA_ZOOM_MAX);
     else
-        player_hotbar_selected_advance(&player, (i64)-yoffset);
+        settings_hotbar_slot_selected_advance((i64)-yoffset);
 }
 
 static void bind_shader_uniforms(void)

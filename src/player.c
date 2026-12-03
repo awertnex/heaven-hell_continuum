@@ -173,24 +173,6 @@ void player_update(hhc_player *p, f64 dt)
     player_world_overflow_update(p);
 }
 
-void player_hotbar_selected_set(hhc_player *p, u32 index)
-{
-    p->hotbar_slot_selected = index;
-    gui_hotbar_selected_set(index);
-}
-
-void player_hotbar_selected_advance(hhc_player *p, i32 delta)
-{
-    i32 index = p->hotbar_slot_selected + delta;
-
-    if (index >= CONTAINER_HOTBAR_SLOTS_MAX)
-        index = 0;
-    else if (index < 0)
-        index = CONTAINER_HOTBAR_SLOTS_MAX - 1;
-
-    player_hotbar_selected_set(p, index);
-}
-
 void player_collision_update(hhc_player *p, f64 dt)
 {
     hhc_chunk *ch = NULL;

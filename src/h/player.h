@@ -144,7 +144,6 @@ typedef struct hhc_player
 
     v3i64 spawn;                    /* spawn point */
 
-    u32 hotbar_slot_selected;
     hhc_container_slot hotbar_slots[CONTAINER_HOTBAR_SLOTS_MAX];
     hhc_container_slot inventory_slots[CONTAINER_INVENTORY_SLOTS_MAX];
 
@@ -180,8 +179,6 @@ u32 player_init(hhc_player *p, const str *name);
  */
 void player_update(hhc_player *p, f64 dt);
 
-void player_hotbar_selected_set(hhc_player *p, u32 index);
-void player_hotbar_selected_advance(hhc_player *p, i32 offset);
 void player_collision_update(hhc_player *p, f64 dt);
 void player_bounding_box_update(hhc_player *p);
 

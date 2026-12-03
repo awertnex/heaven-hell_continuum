@@ -629,7 +629,7 @@ static void gui_menu_stack_pop_internal(void)
     {
         LOGERROR(FSL_ERR_BUFFER_EMPTY,
                 0,
-                "Failed to Pop Menu Stack, Buffer `menu_stack_internal.buf` Empty\n");
+                "Failed to Pop Menu Stack, Buffer Empty\n");
         menu_stack_internal.i = 0;
         return;
     }

@@ -142,6 +142,9 @@ void gui_update(v2i32 render_size)
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             render_size.x / 2, render_size.y, 0, 0, 0, -4);
 
+    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
+            0, 0, 0, 0, settings.hotbar_slot_selected * 17 - 1, -1);
+
     /* element: container inventory survival */
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             render_size.x / 2, render_size.y / 2, 0, 0, 0, 0);
@@ -243,11 +246,4 @@ void gui_draw_ui_item(u32 item_id, f32 pos_x, f32 pos_y, v2i32 render_size)
     glBindVertexArray(ui_item_data_internal.mesh_unit_cube.vao);
     glDrawElementsInstanced(GL_TRIANGLES, ui_item_data_internal.mesh_unit_cube.index_buf.len,
         GL_UNSIGNED_INT, NULL, 1);
-}
-
-void gui_hotbar_selected_set(i32 slot)
-{
-    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
-            0, 0, 0, 0, slot * 17 - 1, -1);
-    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
 }
