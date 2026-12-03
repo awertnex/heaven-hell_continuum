@@ -145,13 +145,17 @@ void gui_update(v2i32 render_size)
     /* element: container inventory survival */
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             render_size.x / 2, render_size.y / 2, 0, 0, 0, 0);
+
+    if (settings.flag.gui_scale_dirty)
+        gui_bake();
+
+    gui_menu_back_request_respond();
+    gui_menu_open_request_respond();
 }
 
 void gui_bake(void)
 {
     u32 i = 0;
-
-    gui_update(render->size);
 
     for (i = 0; i < UI_ELEMENT_COUNT; ++i)
     {

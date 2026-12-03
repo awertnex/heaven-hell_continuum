@@ -4,9 +4,6 @@
 #include "deps/fossil/math/math.h"
 #include "deps/fossil/memory/memory.h"
 
-#include "../gui/gui.h"
-#include "../super_debugger/super_debugger.h"
-
 #include "../h/common.h"
 #include "../h/diagnostics.h"
 #include "../h/player.h"
@@ -72,7 +69,6 @@ u32 settings_init(void)
     settings.fov = SET_FOV_DEFAULT;
     settings.anti_aliasing = FALSE;
     settings.line_width = 1.0f;
-
     settings_gui_scale_set(SET_GUI_SCALE_DEFAULT);
 
     fsl_mem_free((void*)&file_contents_out, SETTINGS_FILE_SIZE_MAX,
@@ -94,6 +90,12 @@ cleanup:
     return *GAME_ERR;
 }
 
+void settings_update(void)
+{
+    settings.flag.render_distance_dirty = FALSE;
+    settings.flag.gui_scale_dirty = FALSE;
+}
+
 void settings_gui_scale_set(f32 scale)
 {
     settings.flag.gui_scale_dirty = TRUE;
@@ -102,9 +104,6 @@ void settings_gui_scale_set(f32 scale)
         scale = SET_GUI_SCALE_DEFAULT;
 
     settings.gui_scale = scale;
-
-    gui_bake();
-    super_debugger_bake();
 }
 
 void settings_render_distance_set(u32 distance)
@@ -114,6 +113,8 @@ void settings_render_distance_set(u32 distance)
     u32 layer = 0;
     u32 volume = 0;
 
+    settings.flag.render_distance_dirty = TRUE;
+
     if (distance == 0)
         distance = SET_RENDER_DISTANCE_DEFAULT;
 
@@ -122,7 +123,6 @@ void settings_render_distance_set(u32 distance)
     layer = diameter * diameter;
     volume = layer * diameter;
 
-    settings.flag.render_distance_dirty = TRUE;
     settings.render_distance = radius;
     settings.chunk_buf_radius = radius;
     settings.chunk_buf_diameter = diameter;

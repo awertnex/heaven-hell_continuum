@@ -7,6 +7,12 @@
 
 typedef struct hhc_settings
 {
+    struct /* flag */
+    {
+        b8 render_distance_dirty;
+        b8 gui_scale_dirty;
+    } flag;
+
     /* ---- internal -------------------------------------------------------- */
 
     u32 fps;
@@ -37,13 +43,6 @@ typedef struct hhc_settings
     b8 anti_aliasing;
     b8 screen_space_ambient_occlusion;
     f32 line_width; /* width of line geometry. (e.g., bounding boxes) */
-
-    struct /* flag */
-    {
-        b8 render_distance_dirty;
-        b8 gui_scale_dirty;
-    } flag;
-
 } hhc_settings;
 
 extern hhc_settings settings;
@@ -52,6 +51,14 @@ extern hhc_settings settings;
  *  @return non-zero on failure and @ref *GAME_ERR is set accordingly.
  */
 u32 settings_init(void);
+
+/**
+ *  @brief update settings flags.
+ *
+ *  @remark place at the end of a render loop so everything can consume the flag
+ *  before it's turned off.
+ */
+void settings_update(void);
 
 void settings_gui_scale_set(f32 scale);
 void settings_render_distance_set(u32 distance);

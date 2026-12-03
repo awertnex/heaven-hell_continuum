@@ -1040,14 +1040,12 @@ int main(int argc, char **argv)
         if (core.request.world_load)
         {
             core.request.world_load = FALSE;
-            world_init("Poop Consistency Tester", 0, &player);
+            world_init("Poop Consistency Tester", 7675389426510829002, &player);
         }
-
-        gui_menu_back_request_respond();
-        gui_menu_open_request_respond();
 
         fsl_screenshot_request_respond(GAME_DIR_NAME_SCREENSHOTS, world.name);
         fsl_framerate_limit(settings.target_fps, render->time);
+        settings_update();
     }
 
 cleanup:

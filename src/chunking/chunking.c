@@ -184,14 +184,8 @@ u32 chunking_init(v3i32 *player_chunk_delta)
     if (chunks_max_init_internal() != FSL_ERR_SUCCESS)
         return *GAME_ERR;
 
+    chunk_order.chunks_max = chunk_order.len[settings.render_distance];
     chunk_sched.buckets_max = chunk_sphere_radius_get_internal(SET_RENDER_DISTANCE_MAX);
-
-    if (settings.flag.render_distance_dirty)
-    {
-        settings.flag.render_distance_dirty = FALSE;
-        chunk_buf_dump_internal();
-        chunk_order.chunks_max = chunk_order.len[settings.render_distance];
-    }
 
     if (fsl_mem_arena_init(&memory_arena_chunking_internal,
                 "chunking_init().memory_arena_chunking_internal") != FSL_ERR_SUCCESS ||

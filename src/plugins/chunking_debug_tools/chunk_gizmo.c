@@ -260,6 +260,9 @@ void chunk_debug_chunk_gizmo_ui_bake(void)
 {
     u32 i = 0;
 
+    if (!chunk_gizmo.initialized)
+        return;
+
     fsl_ui_element_position_set(&ui_element_gizmo[UI_ELEMENT_CONTAINER_GIZMO],
             render->size.x, 0, 0, 0, 0, 0);
 
@@ -281,6 +284,9 @@ void chunk_debug_chunk_gizmo_ui_bake(void)
 void chunk_debug_chunk_gizmo_draw(const fsl_camera *camera)
 {
     u32 i = 0;
+
+    if (settings.flag.gui_scale_dirty)
+        chunk_debug_chunk_gizmo_ui_bake();
 
     fsl_ui_element_draw_callback_set(&ui_element_gizmo[UI_ELEMENT_CUSTOM_GIZMO],
             chunk_gizmo_draw_func, camera);

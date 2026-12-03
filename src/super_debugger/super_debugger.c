@@ -137,13 +137,14 @@ void super_debugger_update(v2i32 render_size)
 
     for (i = 0; i < UI_ELEMENT_SDB_BUTTON_COUNT; ++i)
         super_debugger_button_update(&ui_element_sdb_button[i], i);
+
+    if (settings.flag.gui_scale_dirty)
+        super_debugger_bake();
 }
 
 void super_debugger_bake(void)
 {
     u32 i = 0;
-
-    super_debugger_update(render->size);
 
     for (i = 0; i < UI_ELEMENT_SDB_PANEL_COUNT; ++i)
     {

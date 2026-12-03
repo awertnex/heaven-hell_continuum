@@ -679,8 +679,7 @@ void gui_menu_open_request_respond(void)
         case MENU_ID_NONE:
             if (menu_is_open)
             {
-                if (menu_curr != MENU_ID_TITLE && menu_stack_internal.i != 1)
-                    gui_menu_stack_pop_internal();
+                gui_menu_stack_pop_internal();
                 if (menu_stack_internal.i == 0)
                     core.flag.paused = FALSE;
             }
