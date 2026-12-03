@@ -13,12 +13,10 @@
 #include "deps/fossil/math/matrix.h"
 #include "deps/fossil/math/noise.h"
 #include "deps/fossil/math/vector.h"
-#include "deps/fossil/memory/memory.h"
 #include "deps/fossil/shaders/shader_types.h"
 #include "deps/fossil/string/string.h"
+#include "deps/fossil/time/time.h"
 #include "deps/fossil/ui/ui.h"
-
-#include "deps/fossil/h/time.h"
 
 #include "h/main.h"
 
@@ -27,7 +25,6 @@
 #include "gui/gui.h"
 #include "gui/gui_menus.h"
 #include "settings/settings.h"
-#include "super_debugger/super_debugger.h"
 
 #include "h/game_info.h"
 #include "h/assets.h"
@@ -41,6 +38,7 @@
 #include "h/world.h"
 
 #include "plugins/chunking_debug_tools/chunking_debug_tools.h"
+#include "plugins/super_debugger/super_debugger.h"
 
 #include <stddef.h>
 #include <inttypes.h>
@@ -82,16 +80,14 @@ static void draw_everything(void);
 
 static void callback_framebuffer_size(i32 size_x, i32 size_y)
 {
-    fsl_fbo *fbo_p = fsl_mem_handle_get(hhc_fbo_buf);
-
     player.camera.ratio = (f32)size_x / (f32)size_y;
     player.camera_hud.ratio = (f32)size_x / (f32)size_y;
 
-    fsl_fbo_realloc(&fbo_p[FBO_WORLD], render->size.x, render->size.y, FALSE, 0);
-    fsl_fbo_realloc(&fbo_p[FBO_WORLD_MSAA], render->size.x, render->size.y, TRUE, 4);
-    fsl_fbo_realloc(&fbo_p[FBO_HUD], render->size.x, render->size.y, FALSE, 0);
-    fsl_fbo_realloc(&fbo_p[FBO_HUD_MSAA], render->size.x, render->size.y, TRUE, 4);
-    fsl_fbo_realloc(&fbo_p[FBO_POST_PROCESSING], render->size.x, render->size.y, FALSE, 0);
+    fsl_fbo_realloc(&hhc_fbo_buf[FBO_WORLD], render->size.x, render->size.y, FALSE, 0);
+    fsl_fbo_realloc(&hhc_fbo_buf[FBO_WORLD_MSAA], render->size.x, render->size.y, TRUE, 4);
+    fsl_fbo_realloc(&hhc_fbo_buf[FBO_HUD], render->size.x, render->size.y, FALSE, 0);
+    fsl_fbo_realloc(&hhc_fbo_buf[FBO_HUD_MSAA], render->size.x, render->size.y, TRUE, 4);
+    fsl_fbo_realloc(&hhc_fbo_buf[FBO_POST_PROCESSING], render->size.x, render->size.y, FALSE, 0);
     g_buffer_init(&g_buf, render->size.x, render->size.y);
 
     gui_update(render->size);
@@ -132,115 +128,114 @@ static void callback_scroll(GLFWwindow *window, double xoffset, double yoffset)
 
 static void bind_shader_uniforms(void)
 {
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
     uniform.skybox.mat_translation =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "mat_translation");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "mat_translation");
     uniform.skybox.mat_rotation =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "mat_rotation");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "mat_rotation");
     uniform.skybox.mat_sun_rotation =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "mat_sun_rotation");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "mat_sun_rotation");
     uniform.skybox.mat_orientation =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "mat_orientation");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "mat_orientation");
     uniform.skybox.mat_projection =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "mat_projection");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "mat_projection");
     uniform.skybox.texture_sky =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "texture_sky");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "texture_sky");
     uniform.skybox.texture_horizon =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "texture_horizon");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "texture_horizon");
     uniform.skybox.texture_stars =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "texture_stars");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "texture_stars");
     uniform.skybox.texture_sun =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "texture_sun");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "texture_sun");
     uniform.skybox.sun_rotation =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "sun_rotation");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "sun_rotation");
     uniform.skybox.sky_color =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "sky_color");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "sky_color");
     uniform.skybox.horizon_color =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "horizon_color");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "horizon_color");
     uniform.skybox.render_layer =
-        glGetUniformLocation(shader_p[SHADER_SKYBOX].asset.id, "render_layer");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SKYBOX].asset.id, "render_layer");
 
     uniform.gizmo.ndc_scale =
-        glGetUniformLocation(shader_p[SHADER_GIZMO_AXIS].asset.id, "ndc_scale");
+        glGetUniformLocation(hhc_shader_buf[SHADER_GIZMO_AXIS].asset.id, "ndc_scale");
 
     uniform.gizmo_chunk.render_size =
-        glGetUniformLocation(shader_p[SHADER_GIZMO_CHUNK].asset.id, "render_size");
+        glGetUniformLocation(hhc_shader_buf[SHADER_GIZMO_CHUNK].asset.id, "render_size");
     uniform.gizmo_chunk.chunk_buf_diameter =
-        glGetUniformLocation(shader_p[SHADER_GIZMO_CHUNK].asset.id, "chunk_buf_diameter");
+        glGetUniformLocation(hhc_shader_buf[SHADER_GIZMO_CHUNK].asset.id, "chunk_buf_diameter");
     uniform.gizmo_chunk.mat_projection =
-        glGetUniformLocation(shader_p[SHADER_GIZMO_CHUNK].asset.id, "mat_projection");
+        glGetUniformLocation(hhc_shader_buf[SHADER_GIZMO_CHUNK].asset.id, "mat_projection");
     uniform.gizmo_chunk.camera_position =
-        glGetUniformLocation(shader_p[SHADER_GIZMO_CHUNK].asset.id, "camera_position");
+        glGetUniformLocation(hhc_shader_buf[SHADER_GIZMO_CHUNK].asset.id, "camera_position");
 
     uniform.post_processing.texture_world =
-        glGetUniformLocation(shader_p[SHADER_POST_PROCESSING].asset.id, "texture_world");
+        glGetUniformLocation(hhc_shader_buf[SHADER_POST_PROCESSING].asset.id, "texture_world");
     uniform.post_processing.texture_hud =
-        glGetUniformLocation(shader_p[SHADER_POST_PROCESSING].asset.id, "texture_hud");
+        glGetUniformLocation(hhc_shader_buf[SHADER_POST_PROCESSING].asset.id, "texture_hud");
     uniform.post_processing.time =
-        glGetUniformLocation(shader_p[SHADER_POST_PROCESSING].asset.id, "time");
+        glGetUniformLocation(hhc_shader_buf[SHADER_POST_PROCESSING].asset.id, "time");
 
     uniform.voxel.mat_view =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "mat_view");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "mat_view");
     uniform.voxel.mat_perspective =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "mat_perspective");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "mat_perspective");
     uniform.voxel.block_world_offset =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "block_world_offset");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "block_world_offset");
     uniform.voxel.camera_position =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "camera_position");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "camera_position");
     uniform.voxel.camera_far =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "camera_far");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "camera_far");
     uniform.voxel.camera_near =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "camera_near");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "camera_near");
     uniform.voxel.sun_rotation =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "sun_rotation");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "sun_rotation");
     uniform.voxel.sky_light =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "sky_light");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "sky_light");
     uniform.voxel.moon_light =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "moon_light");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "moon_light");
     uniform.voxel.chunk_position =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "chunk_position");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "chunk_position");
     uniform.voxel.color =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "voxel_color");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "voxel_color");
     uniform.voxel.opacity =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "opacity");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "opacity");
     uniform.voxel.render_distance =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "render_distance");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "render_distance");
     uniform.voxel.spotlight.pos =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "flashlight.pos");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "flashlight.pos");
     uniform.voxel.spotlight.direction =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "flashlight.direction");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "flashlight.direction");
     uniform.voxel.spotlight.cutoff =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "flashlight.cutoff");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "flashlight.cutoff");
     uniform.voxel.spotlight.feather_factor =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "flashlight.feather_factor");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "flashlight.feather_factor");
     uniform.voxel.spotlight.intensity =
-        glGetUniformLocation(shader_p[SHADER_VOXEL].asset.id, "flashlight.intensity");
+        glGetUniformLocation(hhc_shader_buf[SHADER_VOXEL].asset.id, "flashlight.intensity");
 
     uniform.ssao.texture_world_pos =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "texture_world_pos");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "texture_world_pos");
     uniform.ssao.texture_world_normal =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "texture_world_normal");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "texture_world_normal");
     uniform.ssao.texture_world_albedo_specular =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "texture_world_albedo_specular");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "texture_world_albedo_specular");
     uniform.ssao.mat_projection =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "mat_projection");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "mat_projection");
     uniform.ssao.camera_far =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "camera_far");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "camera_far");
     uniform.ssao.camera_near =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "camera_near");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "camera_near");
     uniform.ssao.ssao_enable =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "ssao_enable");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "ssao_enable");
     uniform.ssao.time =
-        glGetUniformLocation(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "time");
+        glGetUniformLocation(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id, "time");
 
     uniform.bounding_box.mat_perspective =
-        glGetUniformLocation(shader_p[SHADER_BOUNDING_BOX].asset.id, "mat_perspective");
+        glGetUniformLocation(hhc_shader_buf[SHADER_BOUNDING_BOX].asset.id, "mat_perspective");
     uniform.bounding_box.position =
-        glGetUniformLocation(shader_p[SHADER_BOUNDING_BOX].asset.id, "position");
+        glGetUniformLocation(hhc_shader_buf[SHADER_BOUNDING_BOX].asset.id, "position");
     uniform.bounding_box.size =
-        glGetUniformLocation(shader_p[SHADER_BOUNDING_BOX].asset.id, "size");
+        glGetUniformLocation(hhc_shader_buf[SHADER_BOUNDING_BOX].asset.id, "size");
     uniform.bounding_box.color =
-        glGetUniformLocation(shader_p[SHADER_BOUNDING_BOX].asset.id, "box_color");
+        glGetUniformLocation(hhc_shader_buf[SHADER_BOUNDING_BOX].asset.id, "box_color");
 }
 
 static void draw_skybox(void)
@@ -256,10 +251,6 @@ static void draw_skybox(void)
     m4f32 translation = {0};
     m4f32 rotation_yaw = {0};
     m4f32 rotation_pitch = {0};
-    fsl_fbo *fbo_p = fsl_mem_handle_get(hhc_fbo_buf);
-    fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
-    fsl_mesh *fsl_mesh_p = fsl_mem_handle_get(fsl_mesh_buf);
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
 
     skybox_data.time = fmodf((f32)world.tick / SET_DAY_TICKS_MAX, 1.0f);
     skybox_data.time = fmodf(skybox_data.time * 2.0f - delay_in_hours / 12.0f, 2.0f);
@@ -299,12 +290,12 @@ static void draw_skybox(void)
     rotation_pitch = fsl_identity_m4f32();
 
     if (settings.anti_aliasing)
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD_MSAA].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD_MSAA].fbo);
     else
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD].fbo);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    glUseProgram(shader_p[SHADER_SKYBOX].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_SKYBOX].asset.id);
 
     glUniformMatrix4fv(uniform.skybox.mat_translation, 1, GL_FALSE, (GLfloat*)&translation);
     glUniformMatrix4fv(uniform.skybox.mat_rotation, 1, GL_FALSE,
@@ -323,13 +314,13 @@ static void draw_skybox(void)
     glUniform1i(uniform.skybox.texture_horizon, 1);
     glUniform1i(uniform.skybox.texture_stars, 2);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture_p[TEXTURE_SKYBOX_VAL].asset.id);
+    glBindTexture(GL_TEXTURE_2D, hhc_texture_buf[TEXTURE_SKYBOX_VAL].asset.id);
     glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, texture_p[TEXTURE_SKYBOX_HORIZON].asset.id);
+    glBindTexture(GL_TEXTURE_2D, hhc_texture_buf[TEXTURE_SKYBOX_HORIZON].asset.id);
     glActiveTexture(GL_TEXTURE2);
-    glBindTexture(GL_TEXTURE_2D, texture_p[TEXTURE_SKYBOX_STARS].asset.id);
-    glBindVertexArray(fsl_mesh_p[FSL_MESH_INDEX_SKYBOX].vao);
-    glDrawElements(GL_TRIANGLES, fsl_mesh_p[FSL_MESH_INDEX_SKYBOX].index_buf.len,
+    glBindTexture(GL_TEXTURE_2D, hhc_texture_buf[TEXTURE_SKYBOX_STARS].asset.id);
+    glBindVertexArray(fsl_mesh_buf[FSL_MESH_INDEX_SKYBOX].vao);
+    glDrawElements(GL_TRIANGLES, fsl_mesh_buf[FSL_MESH_INDEX_SKYBOX].index_buf.len,
             GL_UNSIGNED_INT, 0);
 
     /* ---- draw sun -------------------------------------------------------- */
@@ -359,7 +350,7 @@ static void draw_skybox(void)
 
     glUniform1i(uniform.skybox.texture_sun, 3);
     glActiveTexture(GL_TEXTURE3);
-    glBindTexture(GL_TEXTURE_2D, texture_p[TEXTURE_SUN].asset.id);
+    glBindTexture(GL_TEXTURE_2D, hhc_texture_buf[TEXTURE_SUN].asset.id);
     glBindVertexArray(fsl_mesh_unit_quad.vao);
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 
@@ -391,7 +382,7 @@ static void draw_skybox(void)
             (GLfloat*)&rotation_yaw);
     glUniform1i(uniform.skybox.render_layer, 2);
 
-    glBindTexture(GL_TEXTURE_2D, texture_p[TEXTURE_MOON].asset.id);
+    glBindTexture(GL_TEXTURE_2D, hhc_texture_buf[TEXTURE_MOON].asset.id);
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 
     glEnable(GL_DEPTH_TEST);
@@ -470,11 +461,6 @@ skip_hud_draw:
 
 static void draw_world(void)
 {
-    fsl_fbo *fbo_p = fsl_mem_handle_get(hhc_fbo_buf);
-    fsl_mesh *mesh_p = fsl_mem_handle_get(hhc_mesh_buf);
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
-    fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
-
     static hhc_spotlight flashlight = {0};
     static hhc_spotlight flashlight_last = {0};
     f32 flashlight_flicker = 0.0f;
@@ -536,7 +522,7 @@ static void draw_world(void)
     glBindFramebuffer(GL_FRAMEBUFFER, g_buf.fbo);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    glUseProgram(shader_p[SHADER_VOXEL].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_VOXEL].asset.id);
 
     glUniformMatrix4fv(uniform.voxel.mat_view, 1, GL_FALSE,
             (GLfloat*)&player.camera.projection.view);
@@ -566,21 +552,21 @@ static void draw_world(void)
 
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g_buf.fbo);
     if (settings.anti_aliasing)
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo_p[FBO_WORLD_MSAA].fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD_MSAA].fbo);
     else
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo_p[FBO_WORLD].fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD].fbo);
     glBlitFramebuffer(0, 0, render->size.x, render->size.y, 0, 0,
             render->size.x, render->size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 
     /* ---- screen-space ambient occlusion ---------------------------------- */
 
     if (settings.anti_aliasing)
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD_MSAA].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD_MSAA].fbo);
     else
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD].fbo);
     glDisable(GL_DEPTH_TEST);
 
-    glUseProgram(shader_p[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_SCREEN_SPACE_AMBIENT_OCCLUSION].asset.id);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, g_buf.color_buf_pos);
     glActiveTexture(GL_TEXTURE1);
@@ -617,7 +603,7 @@ static void draw_world(void)
     if (player.camera_mode != PLAYER_CAMERA_MODE_1ST_PERSON)
     {
         fsl_mesh_draw(&player.mesh, &player.camera,
-                texture_p[TEXTURE_SUN].asset.id,
+                hhc_texture_buf[TEXTURE_SUN].asset.id,
                 player.transform.pos.x, player.transform.pos.y, player.transform.pos.z,
                 0.0f, 0.0f, player.transform.rot.z,
                 player.transform.scale.x, player.transform.scale.y, player.transform.scale.z);
@@ -626,11 +612,11 @@ static void draw_world(void)
     /* ---- draw player target bounding box --------------------------------- */
 
     if (settings.anti_aliasing)
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD_MSAA].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD_MSAA].fbo);
     else
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_WORLD].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD].fbo);
 
-    glUseProgram(shader_p[SHADER_BOUNDING_BOX].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_BOUNDING_BOX].asset.id);
     glUniformMatrix4fv(uniform.bounding_box.mat_perspective, 1, GL_FALSE,
             (GLfloat*)&player.camera.projection.perspective);
 
@@ -643,7 +629,7 @@ static void draw_world(void)
         glUniform3f(uniform.bounding_box.size, 1.0f, 1.0f, 1.0f);
         glUniform4f(uniform.bounding_box.color, 0.0f, 0.0f, 0.0f, 1.0f);
 
-        glBindVertexArray(mesh_p[MESH_CUBE_OF_HAPPINESS].vao);
+        glBindVertexArray(hhc_mesh_buf[MESH_CUBE_OF_HAPPINESS].vao);
         glDrawElements(GL_LINE_STRIP, 24, GL_UNSIGNED_INT, 0);
     }
 
@@ -662,7 +648,7 @@ static void draw_world(void)
                 CHUNK_DIAMETER, CHUNK_DIAMETER, CHUNK_DIAMETER);
         glUniform4f(uniform.bounding_box.color, 0.9f, 0.6f, 0.3f, 1.0f);
 
-        glBindVertexArray(mesh_p[MESH_CUBE_OF_HAPPINESS].vao);
+        glBindVertexArray(hhc_mesh_buf[MESH_CUBE_OF_HAPPINESS].vao);
         glDrawElements(GL_LINE_STRIP, 24, GL_UNSIGNED_INT, 0);
     }
 
@@ -676,7 +662,7 @@ static void draw_world(void)
                 player.bbox.size.x, player.bbox.size.y, player.bbox.size.z);
         glUniform4f(uniform.bounding_box.color, 1.0f, 0.3f, 0.2f, 1.0f);
 
-        glBindVertexArray(mesh_p[MESH_CUBE_OF_HAPPINESS].vao);
+        glBindVertexArray(hhc_mesh_buf[MESH_CUBE_OF_HAPPINESS].vao);
         glDrawElements(GL_LINE_STRIP, 24, GL_UNSIGNED_INT, 0);
     }
 
@@ -691,8 +677,8 @@ static void draw_world(void)
 
     if (settings.anti_aliasing)
     {
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo_p[FBO_WORLD_MSAA].fbo);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo_p[FBO_WORLD].fbo);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD_MSAA].fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hhc_fbo_buf[FBO_WORLD].fbo);
         glBlitFramebuffer(0, 0, render->size.x, render->size.y, 0, 0,
                 render->size.x, render->size.y, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }
@@ -700,9 +686,9 @@ static void draw_world(void)
     /* ---- draw hud gizmos ------------------------------------------------- */
 
     if (settings.anti_aliasing)
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD_MSAA].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_HUD_MSAA].fbo);
     else
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo_p[FBO_HUD].fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, hhc_fbo_buf[FBO_HUD].fbo);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     if (core.flag.debug && core.flag.hud)
@@ -710,8 +696,8 @@ static void draw_world(void)
 
     if (settings.anti_aliasing)
     {
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo_p[FBO_HUD_MSAA].fbo);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo_p[FBO_HUD].fbo);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, hhc_fbo_buf[FBO_HUD_MSAA].fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hhc_fbo_buf[FBO_HUD].fbo);
         glBlitFramebuffer(0, 0, render->size.x, render->size.y, 0, 0,
                 render->size.x, render->size.y, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }
@@ -720,8 +706,6 @@ static void draw_world(void)
 static void draw_menus(void)
 {
     static str engine_version[FSL_ID_CAP] = {0};
-    fsl_fbo *fbo_p = fsl_mem_handle_get(hhc_fbo_buf);
-    hhc_block *blocks_p = fsl_mem_handle_get(hhc_blocks_buf);
     fsl_asset_metadata metadata = {0};
     u16 block_id = 0;
 
@@ -848,7 +832,7 @@ static void draw_menus(void)
             if (player.hit.hit)
             {
                 block_id = GET_BLOCK_ID(*player.hit.block);
-                metadata = fsl_asset_metadata_get(blocks_p[block_id].asset);
+                metadata = fsl_asset_metadata_get(hhc_block_buf[block_id].asset);
                 fsl_text_push(fsl_stringf(
                             "TARGET      [%u][%s]\n"
                             "XYZ         [%"PRId64" %"PRId64" %"PRId64"]\n",
@@ -901,14 +885,12 @@ static void draw_menus(void)
         fsl_text_render(TRUE, FSL_TEXT_COLOR_SHADOW);
     }
 
-    fsl_fbo_blit(fbo_p[FBO_HUD].fbo);
+    fsl_fbo_blit(hhc_fbo_buf[FBO_HUD].fbo);
     fsl_ui_stop();
 }
 
 static void draw_debug_gizmo_axis(void)
 {
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
-    fsl_mesh *mesh_p = fsl_mem_handle_get(hhc_mesh_buf);
     m4f32 transform = {0};
 
     transform = player.camera_hud.projection.projection;
@@ -916,23 +898,20 @@ static void draw_debug_gizmo_axis(void)
     transform = fsl_multiply_m4f32(player.camera_hud.projection.rotation, transform);
     transform = fsl_multiply_m4f32(player.camera_hud.projection.target, transform);
 
-    glUseProgram(shader_p[SHADER_GIZMO_AXIS].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_GIZMO_AXIS].asset.id);
 
-    glBindBuffer(GL_ARRAY_BUFFER, mesh_p[MESH_GIZMO_AXIS].transform_buf.id);
+    glBindBuffer(GL_ARRAY_BUFFER, hhc_mesh_buf[MESH_GIZMO_AXIS].transform_buf.id);
     glBufferData(GL_ARRAY_BUFFER, sizeof(m4f32), &transform, GL_DYNAMIC_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
-    glBindVertexArray(mesh_p[MESH_GIZMO_AXIS].vao);
+    glBindVertexArray(hhc_mesh_buf[MESH_GIZMO_AXIS].vao);
     glUniform2f(uniform.gizmo.ndc_scale, render->ndc_scale.x, render->ndc_scale.y);
-    glDrawElementsInstanced(GL_TRIANGLES, mesh_p[MESH_GIZMO_AXIS].index_buf.len,
+    glDrawElementsInstanced(GL_TRIANGLES, hhc_mesh_buf[MESH_GIZMO_AXIS].index_buf.len,
             GL_UNSIGNED_INT, NULL, 1);
 }
 
 static void draw_everything(void)
 {
-    fsl_fbo *fbo_p = fsl_mem_handle_get(hhc_fbo_buf);
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
-
     if (core.flag.world_loaded)
     {
         draw_skybox();
@@ -945,12 +924,12 @@ static void draw_everything(void)
 
     glDisable(GL_DEPTH_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glUseProgram(shader_p[SHADER_POST_PROCESSING].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_POST_PROCESSING].asset.id);
     glClear(GL_COLOR_BUFFER_BIT);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, fbo_p[FBO_WORLD].color_buf);
+    glBindTexture(GL_TEXTURE_2D, hhc_fbo_buf[FBO_WORLD].color_buf);
     glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, fbo_p[FBO_HUD].color_buf);
+    glBindTexture(GL_TEXTURE_2D, hhc_fbo_buf[FBO_HUD].color_buf);
 
     glUniform1i(uniform.post_processing.texture_world, 0);
     glUniform1i(uniform.post_processing.texture_hud, 1);
@@ -1005,6 +984,8 @@ int main(int argc, char **argv)
     if (gui_init(render->size) != FSL_ERR_SUCCESS)
         goto cleanup;
 
+    core.flag.hud = TRUE;
+
     super_debugger_init(render->size);
 
     /* ---- set callbacks --------------------------------------------------- */
@@ -1026,8 +1007,6 @@ int main(int argc, char **argv)
     gui_request_menu_open(MENU_ID_WORLD_LOAD);
 #endif /* MODE_INTERNAL_SKIP_TITLE_MENU */
 
-    core.flag.hud = TRUE;
-
     while (fsl_engine_is_running(&callback_framebuffer_size))
     {
         input_update(&player);
@@ -1042,7 +1021,7 @@ int main(int argc, char **argv)
         if (core.request.world_load)
         {
             core.request.world_load = FALSE;
-            world_init("Poop Consistency Tester", 7675389426510829002, &player);
+            world_init("Poop Consistency Tester", 0, &player);
         }
 
         fsl_screenshot_request_respond(GAME_DIR_NAME_SCREENSHOTS, world.name);

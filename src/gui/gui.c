@@ -1,10 +1,10 @@
 #include "deps/fossil/common/config.h"
 #include "deps/fossil/common/diagnostics.h"
+
 #include "deps/fossil/assets/asset_types.h"
 #include "deps/fossil/assets/assets.h"
 #include "deps/fossil/assets/mesh/mesh.h"
 #include "deps/fossil/math/math.h"
-#include "deps/fossil/memory/memory.h"
 #include "deps/fossil/shaders/shaders.h"
 
 #include "../settings/settings.h"
@@ -37,8 +37,6 @@ fsl_ui_element ui_element_sprite[UI_ELEMENT_COUNT] = {0};
 
 u32 gui_init(v2i32 render_size)
 {
-    fsl_texture *texture_p = fsl_mem_handle_get(hhc_texture_buf);
-
     if (fsl_mesh_load(&ui_item_data_internal.mesh_unit_cube,
                 "Unit Cube", "unit_cube", "unit_cube.obj", GAME_DIR_NAME_MODELS) != FSL_ERR_SUCCESS)
         return *GAME_ERR;
@@ -78,7 +76,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
-            &texture_p[TEXTURE_CROSSHAIR]);
+            &hhc_texture_buf[TEXTURE_CROSSHAIR]);
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 16, 16);
     fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 8, 8);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0);
@@ -88,7 +86,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
-            &texture_p[TEXTURE_HOTBAR]);
+            &hhc_texture_buf[TEXTURE_HOTBAR]);
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
     fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 1);
@@ -98,7 +96,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
-            &texture_p[TEXTURE_HOTBAR]);
+            &hhc_texture_buf[TEXTURE_HOTBAR]);
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 16, 18, 18);
     fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], 0, 0, 18, 18);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], -1, -1);
@@ -110,7 +108,7 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             FSL_UI_ELEMENT_TYPE_SPRITE);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
-            &texture_p[TEXTURE_CONTAINER_INVENTORY_SURVIVAL]);
+            &hhc_texture_buf[TEXTURE_CONTAINER_INVENTORY_SURVIVAL]);
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             0, 0, 177, 177);
     fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],

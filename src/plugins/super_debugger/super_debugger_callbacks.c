@@ -1,49 +1,43 @@
 #include "deps/fossil/engine/engine_assets.h"
 #include "deps/fossil/logger/logger.h"
-#include "deps/fossil/memory/memory.h"
 #include "deps/fossil/ui/ui_element.h"
 #include "deps/fossil/ui/ui_event.h"
 
-#include "../settings/settings.h"
+#include "../../settings/settings.h"
 
-#include "../h/main.h"
+#include "../../h/main.h"
 
 #include "super_debugger.h"
 #include "super_debugger_callbacks.h"
 
 void super_debugger_panel_enter_func(fsl_ui_event event, void *data)
 {
-    fsl_texture *fsl_texture_p = fsl_mem_handle_get(fsl_texture_buf);
     (void)data;
-    fsl_ui_element_texture_set(event.caller, &fsl_texture_p[FSL_TEXTURE_INDEX_PANEL_ACTIVE]);
+    fsl_ui_element_texture_set(event.caller, &fsl_texture_buf[FSL_TEXTURE_INDEX_PANEL_ACTIVE]);
 }
 
 void super_debugger_panel_leave_func(fsl_ui_event event, void *data)
 {
-    fsl_texture *fsl_texture_p = fsl_mem_handle_get(fsl_texture_buf);
     (void)data;
-    fsl_ui_element_texture_set(event.caller, &fsl_texture_p[FSL_TEXTURE_INDEX_PANEL_INACTIVE]);
+    fsl_ui_element_texture_set(event.caller, &fsl_texture_buf[FSL_TEXTURE_INDEX_PANEL_INACTIVE]);
 }
 
 void super_debugger_button_enter_func(fsl_ui_event event, void *data)
 {
-    fsl_texture *fsl_texture_p = fsl_mem_handle_get(fsl_texture_buf);
     (void)data;
-    fsl_ui_element_texture_set(event.caller, &fsl_texture_p[FSL_TEXTURE_INDEX_BUTTON_SELECTED]);
+    fsl_ui_element_texture_set(event.caller, &fsl_texture_buf[FSL_TEXTURE_INDEX_BUTTON_SELECTED]);
 }
 
 void super_debugger_button_leave_func(fsl_ui_event event, void *data)
 {
-    fsl_texture *fsl_texture_p = fsl_mem_handle_get(fsl_texture_buf);
     (void)data;
-    fsl_ui_element_texture_set(event.caller, &fsl_texture_p[FSL_TEXTURE_INDEX_BUTTON_ACTIVE]);
+    fsl_ui_element_texture_set(event.caller, &fsl_texture_buf[FSL_TEXTURE_INDEX_BUTTON_ACTIVE]);
 }
 
 void super_debugger_button_click_func(fsl_ui_event event, void *data)
 {
-    fsl_texture *fsl_texture_p = fsl_mem_handle_get(fsl_texture_buf);
     (void)data;
-    fsl_ui_element_texture_set(event.caller, &fsl_texture_p[FSL_TEXTURE_INDEX_BUTTON_PRESSED]);
+    fsl_ui_element_texture_set(event.caller, &fsl_texture_buf[FSL_TEXTURE_INDEX_BUTTON_PRESSED]);
 }
 
 void super_debugger_button_release_func(fsl_ui_event event, void *data)

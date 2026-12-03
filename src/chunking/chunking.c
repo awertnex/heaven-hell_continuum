@@ -1,4 +1,5 @@
 #include "deps/fossil/common/limits.h"
+
 #include "deps/fossil/file_io/file_io.h"
 #include "deps/fossil/logger/logger.h"
 #include "deps/fossil/math/math.h"
@@ -58,10 +59,26 @@ static chunk_work_func (*chunk_work_func_internal[STATUS_CHUNK_COUNT])(hhc_chunk
 
 /* ---- section: signatues -------------------------------------------------- */
 
+/**
+ *  @internal
+ */
+static void chunking_memory_arena_callback_remap_func(fsl_mem_arena *x, void *data);
+
+/**
+ *  @brief initialize @ref chunk_order.len.
+ *
+ *  @internal
+ *
+ *  write lookup to disk, and load if exists.
+ *
+ *  @return non-zero on failure and @ref *GAME_ERR is set accordingly.
+ */
 static u32 chunks_max_init_internal(void);
 
 /**
  *  @brief initialize @ref chunk_order.
+ *
+ *  @internal
  *
  *  write lookup to disk, and load if exists.
  *
@@ -71,6 +88,8 @@ static u32 chunk_order_init_internal(void);
 
 /**
  *  @brief build @ref chunk_order look-up and write to disk.
+ *
+ *  @internal
  *
  *  format:
  *      offset-table:   offset of each lookup into file, after compression, in bytes,
@@ -86,6 +105,8 @@ static u32 chunk_order_build_internal(void);
 /**
  *  @brief load @ref chunk_order look-up from disk.
  *
+ *  @internal
+ *
  *  can be called again when changing render distance.
  *
  *  @param render_distance current render distance to use in index-adjustment.
@@ -97,18 +118,41 @@ static u32 chunk_order_load_internal(u32 render_distance);
 /**
  *  @brief load @ref chunk_sched.bucket look-up from disk.
  *
+ *  @internal
+ *
  *  @return non-zero on failure and @ref *GAME_ERR is set accordingly.
  */
 static u32 chunk_bucket_load_internal(void);
 
+/**
+ *  @internal
+ */
 static void chunk_buf_update_internal(v3i32 *player_chunk_delta);
+
+/**
+ *  @internal
+ */
 static void chunk_buf_push_internal(u32 index, v3i32 player_chunk_delta);
+
+/**
+ *  @internal
+ */
 static void chunk_buf_pop_internal(hhc_chunk *chunk);
+
+/**
+ *  @internal
+ */
 static void chunk_buf_dump_internal(void);
+
+/**
+ *  @internal
+ */
 static void chunk_tab_shift_internal(v3i32 player_chunk, v3i32 *player_chunk_delta);
 
 /**
  *  @brief set new chunk position.
+ *
+ *  @internal
  *
  *  set chunk position and wrapped position.
  *  set chunk ID, cti and cpi.
@@ -117,54 +161,81 @@ static void chunk_pos_set_internal(hhc_chunk *chunk, v3i32 player_chunk_delta, v
 
 /**
  *  @brief write chunk to disk.
+ *
+ *  @internal
  */
 static void chunk_export_internal(hhc_chunk *chunk, hhc_chunk_receipt *receipt);
 
 /**
  *  @brief read chunk from disk.
+ *
+ *  @internal
  */
 static void chunk_import_internal(const fsl_fs_path *path, hhc_chunk *chunk,
         hhc_chunk_receipt *receipt);
 
 /**
  *  @param budget frame budget given to chunks to consume.
+ *
+ *  @internal
  */
 static void chunk_scheduler_update_internal(chunk_work_budget budget);
 
 /*
  *  @return cost of operation (used in @ref chunk_scheduler_update_internal()).
+ *
+ *  @internal
  */
 static chunk_work_cost chunk_scheduler_push_internal(hhc_chunk *chunk);
 
 /*
  *  @return cost of operation (used in @ref chunk_scheduler_update_internal()).
+ *
+ *  @internal
  */
 static chunk_work_cost chunk_scheduler_pop_internal(hhc_chunk *chunk);
 
 /**
  *  @brief get block faces based on neighboring blocks.
  *
+ *  @internal
+ *
  *  @return mask of block faces.
  */
 static u8 block_faces_get_internal(hhc_chunk_neighbors *chunk_neighbors, i32 x, i32 y, i32 z);
 
+/**
+ *  @internal
+ *
+ *  @return block neighbors.
+ */
 static hhc_block_neighbors block_neighbors_get_internal(hhc_chunk_neighbors *chunk_neighbors,
         i32 x, i32 y, i32 z);
 
+/**
+ *  @internal
+ */
 static void block_add_internal(hhc_chunk_neighbors *chunk_neighbors, i32 x, i32 y, i32 z,
         enum block_id block_id);
 
+/**
+ *  @internal
+ */
 static void block_remove_internal(hhc_chunk_neighbors *chunk_neighbors, i32 x, i32 y, i32 z);
 
 /**
  *  @brief execute block logic on the block based on its ID (e.g., make grass
  *  turn to dirt when under another block).
+ *
+ *  @internal
  */
 static void block_evaluate_internal(hhc_chunk_neighbors *chunk_neighbors,
         i32 x, i32 y, i32 z, enum block_id block_id);
 
 /**
  *  @brief compile a quad from block data.
+ *
+ *  @internal
  *
  *  @param block block's data, from RAM.
  *  @param x block's X position within chunk.
@@ -187,9 +258,16 @@ u32 chunking_init(v3i32 *player_chunk_delta)
     chunk_order.chunks_max = chunk_order.len[settings.render_distance];
     chunk_sched.buckets_max = chunk_sphere_radius_get_internal(SET_RENDER_DISTANCE_MAX);
 
-    if (fsl_mem_arena_init(&memory_arena_chunking_internal,
+    if (
+            fsl_mem_arena_init(&memory_arena_chunking_internal,
                 "chunking_init().memory_arena_chunking_internal") != FSL_ERR_SUCCESS ||
 
+            fsl_mem_arena_callback_remap_set(&memory_arena_chunking_internal,
+                chunking_memory_arena_callback_remap_func, NULL,
+                "chunking_init().chunking_memory_arena_callback_remap_func") != FSL_ERR_SUCCESS)
+        goto cleanup;
+
+    if (
             fsl_mem_arena_push(&memory_arena_chunking_internal, &chunk_sched.handle_p,
                 chunk_order.len[SET_RENDER_DISTANCE_MAX] * sizeof(hhc_chunk*),
                 "chunking_init().chunk_sched.handle_p") != FSL_ERR_SUCCESS ||
@@ -224,13 +302,6 @@ u32 chunking_init(v3i32 *player_chunk_delta)
     if (chunk_order_init_internal() != FSL_ERR_SUCCESS)
         goto cleanup;
 
-    chunk_order.inv = fsl_mem_handle_get(chunk_order.handle_inv);
-    chunk_order.p = fsl_mem_handle_get(chunk_order.handle_p);
-    chunk_tab.p = fsl_mem_handle_get(chunk_tab.handle);
-    chunk_buf.p = fsl_mem_handle_get(chunk_buf.handle);
-    chunk_sched.bucket = fsl_mem_handle_get(chunk_sched.handle_bucket);
-    chunk_sched.p = fsl_mem_handle_get(chunk_sched.handle_p);
-
     if (chunk_bucket_load_internal() != FSL_ERR_SUCCESS)
         goto cleanup;
 
@@ -259,6 +330,18 @@ cleanup:
 
     chunking_free();
     return *GAME_ERR;
+}
+
+static void chunking_memory_arena_callback_remap_func(fsl_mem_arena *x, void *data)
+{
+    (void)x;
+    (void)data;
+    chunk_sched.p = fsl_mem_handle_get(chunk_sched.handle_p);
+    chunk_sched.bucket = fsl_mem_handle_get(chunk_sched.handle_bucket);
+    chunk_order.p = fsl_mem_handle_get(chunk_order.handle_p);
+    chunk_order.inv = fsl_mem_handle_get(chunk_order.handle_inv);
+    chunk_tab.p = fsl_mem_handle_get(chunk_tab.handle);
+    chunk_buf.p = fsl_mem_handle_get(chunk_buf.handle);
 }
 
 static u32 chunks_max_init_internal(void)
@@ -337,12 +420,6 @@ static u32 chunk_order_init_internal(void)
     fsl_fs_path path[FSL_PATH_CAP] = {0};
 
     snprintf(path, FSL_PATH_CAP, "%s%s", GAME_DIR_NAME_LOOKUPS, GAME_FILE_NAME_LOOKUP_CHUNK_ORDER);
-
-    chunk_order.p = fsl_mem_handle_get(chunk_order.handle_p);
-    chunk_order.inv = fsl_mem_handle_get(chunk_order.handle_inv);
-    chunk_tab.p = fsl_mem_handle_get(chunk_tab.handle);
-    chunk_sched.p = fsl_mem_handle_get(chunk_sched.handle_p);
-    chunk_sched.bucket = fsl_mem_handle_get(chunk_sched.handle_bucket);
 
     if (!chunk_tab.p || !chunk_sched.p || !chunk_sched.bucket)
     {

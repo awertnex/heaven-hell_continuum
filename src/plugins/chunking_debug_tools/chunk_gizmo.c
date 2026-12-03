@@ -5,9 +5,8 @@
 #include "deps/fossil/math/math.h"
 #include "deps/fossil/memory/memory.h"
 #include "deps/fossil/shaders/shader_types.h"
+#include "deps/fossil/time/time.h"
 #include "deps/fossil/ui/ui_element.h"
-
-#include "deps/fossil/h/time.h"
 
 #include "deps/fossil/external/glad/gl.h"
 
@@ -308,7 +307,6 @@ static void chunk_gizmo_draw_func(fsl_ui_element *element, void *data)
 {
     fsl_ui_element_custom *custom = (fsl_ui_element_custom*)element->body.p;
     fsl_camera *camera = (fsl_camera*)data;
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
     f32 scale = ((f32)CHUNK_GIZMO_PIXEL_HEIGHT / 2.0f / (f32)settings.chunk_buf_diameter) *
         render->ndc_scale.y * settings.gui_scale;
     m4f32 mat_scale = {0};
@@ -333,7 +331,7 @@ static void chunk_gizmo_draw_func(fsl_ui_element *element, void *data)
     mat_transform = fsl_multiply_m4f32(mat_transform, camera->projection.projection);
     mat_transform = fsl_multiply_m4f32(mat_transform, mat_offset);
 
-    glUseProgram(shader_p[SHADER_GIZMO_CHUNK].asset.id);
+    glUseProgram(hhc_shader_buf[SHADER_GIZMO_CHUNK].asset.id);
 
     glUniform2iv(uniform.gizmo_chunk.render_size, 1, (GLint*)&render->size);
     glUniform1i(uniform.gizmo_chunk.chunk_buf_diameter, settings.chunk_buf_diameter);

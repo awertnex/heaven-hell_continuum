@@ -2,6 +2,7 @@
 #define HHC_CHUNKING_INTERNAL_H
 
 #include "deps/fossil/common/types.h"
+
 #include "deps/fossil/plugins/fsl_native/torus_noise/torus_noise.h"
 
 #include "chunk_work.h"

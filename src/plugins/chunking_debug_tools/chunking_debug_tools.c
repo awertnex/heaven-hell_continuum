@@ -1,10 +1,8 @@
 #include "deps/fossil/common/types.h"
 
 #include "deps/fossil/assets/asset_types.h"
-#include "deps/fossil/assets/mesh/mesh.h"
 #include "deps/fossil/math/math.h"
 #include "deps/fossil/memory/memory.h"
-#include "deps/fossil/shaders/shader_types.h"
 
 #include "deps/fossil/external/glad/gl.h"
 
@@ -80,7 +78,6 @@ void chunk_debug_tools_free(void)
 
 void chunk_debug_chunk_scheduler_visualizer_draw(const fsl_camera *camera)
 {
-    fsl_mesh *mesh_p = fsl_mem_handle_get(hhc_mesh_buf);
     u32 i = 0;
     hhc_chunk *chunk = NULL;
     hhc_chunk_bucket bucket = {0};
@@ -91,7 +88,7 @@ void chunk_debug_chunk_scheduler_visualizer_draw(const fsl_camera *camera)
 
     distance = chunk_sphere_radius_get_internal(settings.render_distance);
 
-    glBindVertexArray(mesh_p[MESH_CUBE_OF_HAPPINESS].vao);
+    glBindVertexArray(hhc_mesh_buf[MESH_CUBE_OF_HAPPINESS].vao);
     glUniformMatrix4fv(uniform.bounding_box.mat_perspective, 1, GL_FALSE,
             (GLfloat*)&camera->projection.perspective);
     glUniform3f(uniform.bounding_box.size,

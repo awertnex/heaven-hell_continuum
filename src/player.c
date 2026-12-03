@@ -3,14 +3,11 @@
 #include "deps/fossil/logger/logger.h"
 #include "deps/fossil/math/math.h"
 #include "deps/fossil/math/vector.h"
-#include "deps/fossil/memory/memory.h"
 #include "deps/fossil/physics/collision.h"
 #include "deps/fossil/physics/transform.h"
-
-#include "deps/fossil/h/time.h"
+#include "deps/fossil/time/time.h"
 
 #include "chunking/chunking.h"
-#include "gui/gui.h"
 #include "settings/settings.h"
 
 #include "h/main.h"
@@ -176,7 +173,6 @@ void player_update(hhc_player *p, f64 dt)
 void player_collision_update(hhc_player *p, f64 dt)
 {
     hhc_chunk *ch = NULL;
-    hhc_block *block_p = fsl_mem_handle_get(hhc_blocks_buf);
     u16 *block = NULL;
     f64 speed;
     v3f64 velocity = {0};
@@ -303,7 +299,7 @@ void player_collision_update(hhc_player *p, f64 dt)
                                 p->flag &= ~FLAG_PLAYER_FLYING;
                             p->flag |= FLAG_PLAYER_CAN_JUMP;
 
-                            block_physics_material = &block_p[GET_BLOCK_ID(*block)].physics_material;
+                            block_physics_material = &hhc_block_buf[GET_BLOCK_ID(*block)].physics_material;
                         }
 
                         player_bounding_box_update(p);

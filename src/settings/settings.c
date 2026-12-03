@@ -97,7 +97,7 @@ void settings_update(void)
     settings.flag.gui_scale_dirty = FALSE;
 }
 
-void settings_gui_scale_set(f32 scale)
+void settings_gui_scale_set(u32 scale)
 {
     settings.flag.gui_scale_dirty = TRUE;
 
@@ -105,6 +105,24 @@ void settings_gui_scale_set(f32 scale)
         scale = SET_GUI_SCALE_DEFAULT;
 
     settings.gui_scale = scale;
+}
+
+void settings_gui_scale_advance(void)
+{
+    f32 scale = settings.gui_scale;
+
+    if (scale == SET_GUI_SCALE_0)
+        scale = SET_GUI_SCALE_1;
+    else if (scale == SET_GUI_SCALE_1)
+        scale = SET_GUI_SCALE_2;
+    else if (scale == SET_GUI_SCALE_2)
+        scale = SET_GUI_SCALE_3;
+    else if (scale == SET_GUI_SCALE_3)
+        scale = SET_GUI_SCALE_4;
+    else if (scale == SET_GUI_SCALE_4)
+        scale = SET_GUI_SCALE_0;
+
+    settings_gui_scale_set(scale);
 }
 
 void settings_render_distance_set(u32 distance)

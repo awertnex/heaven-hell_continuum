@@ -2,7 +2,6 @@
 #include "deps/fossil/input/input.h"
 #include "deps/fossil/logger/logger.h"
 #include "deps/fossil/math/math.h"
-#include "deps/fossil/memory/memory.h"
 #include "deps/fossil/shaders/shaders.h"
 #include "deps/fossil/shaders/shader_types.h"
 
@@ -131,7 +130,6 @@ void input_init(void)
 
 void input_update(hhc_player *p)
 {
-    fsl_shader_program *shader_p = fsl_mem_handle_get(hhc_shader_buf);
     u32 shader_err = FSL_ERR_SUCCESS;
     u32 i = 0;
     f64 px = 0.0;
@@ -330,7 +328,7 @@ void input_update(hhc_player *p)
     {
         for (i = 0; i < SHADER_COUNT; ++i)
         {
-            if (fsl_shader_program_init(&shader_p[i]) != FSL_ERR_SUCCESS)
+            if (fsl_shader_program_init(&hhc_shader_buf[i]) != FSL_ERR_SUCCESS)
                 shader_err = FSL_ERR_SHADER_COMPILE_FAIL;
         }
 

@@ -3,7 +3,6 @@
 #include "deps/fossil/assets/assets.h"
 #include "deps/fossil/engine/engine.h"
 #include "deps/fossil/logger/logger.h"
-#include "deps/fossil/memory/memory.h"
 #include "deps/fossil/ui/ui.h"
 
 #include "../settings/settings.h"
@@ -16,6 +15,9 @@
 #include "gui_callbacks.h"
 #include "gui_menus.h"
 
+#include "../plugins/chunking_debug_tools/chunking_debug_tools.h"
+#include "../plugins/super_debugger/super_debugger.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -23,7 +25,7 @@
 #define GUI_MENU_STACK_LAST ((GUI_MENU_STACK_CAP) - 1)
 
 #define MENU_TITLE_BUTTON_ROW_COUNT 3
-#define MENU_SETTINGS_BUTTON_ROW_COUNT 2
+#define MENU_SETTINGS_BUTTON_ROW_COUNT 4
 #define MENU_PAUSE_BUTTON_ROW_COUNT 3
 
 enum ui_element_menu_title_index
@@ -41,6 +43,8 @@ enum ui_element_menu_settings_index
 {
     UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM,
     UI_ELEMENT_MENU_SETTINGS_CONTAINER,
+    UI_ELEMENT_MENU_SETTINGS_BUTTON_VSYNC,
+    UI_ELEMENT_MENU_SETTINGS_BUTTON_GUI_SCALE,
     UI_ELEMENT_MENU_SETTINGS_BUTTON_RENDER_DISTANCE,
     UI_ELEMENT_MENU_SETTINGS_BUTTON_APPLY,
     UI_ELEMENT_MENU_SETTINGS_BUTTON_CANCEL,
@@ -152,9 +156,10 @@ static void gui_menu_stack_pop_internal(void);
 
 static void ui_button_click_func_menu_title_singleplayer(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_title_multiplayer(fsl_ui_event event, void *data);
-static void ui_button_click_func_menu_title_settings(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_title_quit(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_settings(fsl_ui_event event, void *data);
+static void ui_button_click_func_menu_settings_vsync(fsl_ui_event event, void *data);
+static void ui_button_click_func_menu_settings_gui_scale(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_settings_cancel(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_pause_resume(fsl_ui_event event, void *data);
 static void ui_button_click_func_menu_pause_quit_to_title(fsl_ui_event event, void *data);
@@ -254,6 +259,12 @@ void gui_menus_init(void)
             ui_button_click_func_menu_title_quit, TRUE);
 
     /* menu settings buttons */
+    ui_button_init(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_VSYNC],
+            &ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
+            ui_button_click_func_menu_settings_vsync, TRUE);
+    ui_button_init(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_GUI_SCALE],
+            &ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
+            ui_button_click_func_menu_settings_gui_scale, TRUE);
     ui_button_init(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_RENDER_DISTANCE],
             &ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
             NULL, FALSE);
@@ -334,13 +345,11 @@ void gui_menus_bake(void)
 void ui_button_init(fsl_ui_element *element, fsl_ui_element *parent,
         fsl_ui_event_func click_func, b8 is_functional)
 {
-    fsl_texture *texture = fsl_mem_handle_get(hhc_texture_buf);
-
     fsl_ui_element_init(element, FSL_UI_ELEMENT_TYPE_BUTTON);
-    fsl_ui_element_texture_set(element, &texture[TEXTURE_BUTTON]);
+    fsl_ui_element_texture_set(element, &hhc_texture_buf[TEXTURE_BUTTON]);
     fsl_ui_element_uv_set(element, 0, 0,
-            texture[TEXTURE_BUTTON].size.x,
-            texture[TEXTURE_BUTTON].size.y);
+            hhc_texture_buf[TEXTURE_BUTTON].size.x,
+            hhc_texture_buf[TEXTURE_BUTTON].size.y);
     fsl_ui_element_scale_set(element, settings.gui_scale, settings.gui_scale);
     fsl_ui_element_corner_size_set(element, 8);
 
@@ -400,21 +409,31 @@ void gui_menu_title_update(void)
 
 void gui_menu_settings_update(void)
 {
-    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_RENDER_DISTANCE],
+    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_VSYNC],
             0, 0,
             menu_button_size.x,
             menu_button_size.y,
             -1, -1);
-    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_APPLY],
+    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_GUI_SCALE],
             0, menu_button_spacing,
-            menu_button_size.x / 2 - menu_button_spacing / 2,
+            menu_button_size.x,
             menu_button_size.y,
             -1, -3);
-    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_CANCEL],
-            menu_button_spacing, menu_button_spacing,
+    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_RENDER_DISTANCE],
+            0, menu_button_spacing * 2,
+            menu_button_size.x,
+            menu_button_size.y,
+            -1, -5);
+    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_APPLY],
+            0, menu_button_spacing * 3,
             menu_button_size.x / 2 - menu_button_spacing / 2,
             menu_button_size.y,
-            -3, -3);
+            -1, -7);
+    ui_button_update(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_BUTTON_CANCEL],
+            menu_button_spacing, menu_button_spacing * 3,
+            menu_button_size.x / 2 - menu_button_spacing / 2,
+            menu_button_size.y,
+            -3, -7);
 }
 
 void gui_menu_pause_update(void)
@@ -489,10 +508,17 @@ void gui_menu_settings_draw(void)
     {
         "\r",
         "\r",
+        "Vsync\r",
+        "GUI Scale\r",
         "Render Distance\r",
         "Apply\r",
         "Cancel\r"
     };
+
+    snprintf(button_text[UI_ELEMENT_MENU_SETTINGS_BUTTON_VSYNC],
+            FSL_ID_CAP, "VSYNC: %s\r", settings.vsync ? "ON" : "OFF");
+    snprintf(button_text[UI_ELEMENT_MENU_SETTINGS_BUTTON_GUI_SCALE],
+            FSL_ID_CAP, "GUI Scale: %.1f\r", settings.gui_scale);
 
     gui_menu_settings_update();
 
@@ -502,7 +528,7 @@ void gui_menu_settings_draw(void)
     fsl_text_start(hhc_font_buf[FONT_MONO_BOLD],
             menu_button_font_size * settings.gui_scale, 0, FALSE);
 
-    for (i = UI_ELEMENT_MENU_SETTINGS_BUTTON_RENDER_DISTANCE; i < UI_ELEMENT_MENU_SETTINGS_COUNT; ++i)
+    for (i = UI_ELEMENT_MENU_SETTINGS_BUTTON_VSYNC; i < UI_ELEMENT_MENU_SETTINGS_COUNT; ++i)
     {
         quad = &ui_element_menu_settings[i].transform.baked;
 
@@ -781,7 +807,6 @@ static void ui_button_click_func_menu_title_multiplayer(fsl_ui_event event, void
 static void ui_button_click_func_menu_title_quit(fsl_ui_event event, void *data)
 {
     ui_button_click_func(event, data);
-
     fsl_request_engine_close();
 }
 
@@ -789,6 +814,22 @@ static void ui_button_click_func_menu_settings(fsl_ui_event event, void *data)
 {
     ui_button_click_func(event, data);
     gui_request_menu_open(MENU_ID_SETTINGS);
+}
+
+static void ui_button_click_func_menu_settings_vsync(fsl_ui_event event, void *data)
+{
+    ui_button_click_func(event, data);
+    settings.vsync ^= 1;
+    glfwSwapInterval(settings.vsync);
+}
+
+static void ui_button_click_func_menu_settings_gui_scale(fsl_ui_event event, void *data)
+{
+    ui_button_click_func(event, data);
+    settings_gui_scale_advance();
+    gui_bake();
+    super_debugger_bake();
+    chunk_debug_chunk_gizmo_ui_bake();
 }
 
 static void ui_button_click_func_menu_settings_cancel(fsl_ui_event event, void *data)
