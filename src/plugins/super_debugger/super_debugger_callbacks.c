@@ -1,11 +1,13 @@
 #include "deps/fossil/engine/engine_assets.h"
 #include "deps/fossil/logger/logger.h"
+#include "deps/fossil/shaders/shaders.h"
 #include "deps/fossil/ui/ui_element.h"
 #include "deps/fossil/ui/ui_event.h"
 
 #include "../../settings/settings.h"
 
 #include "../../h/main.h"
+#include "../../h/assets.h"
 
 #include "super_debugger.h"
 #include "super_debugger_callbacks.h"
@@ -172,6 +174,27 @@ void super_debugger_button_click_func_toggle_screen_space_ambient_occlusion(fsl_
     else
         LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
                 "Screen-Space Ambient Occlusion Off\n");
+}
+
+void super_debugger_button_click_func_reload_shaders(fsl_ui_event event, void *data)
+{
+    u32 shader_err = FSL_ERR_SUCCESS;
+    u32 i = 0;
+
+    super_debugger_button_click_func(event, data);
+
+    for (i = 0; i < SHADER_COUNT; ++i)
+    {
+        if (fsl_shader_program_init(&hhc_shader_buf[i]) != FSL_ERR_SUCCESS)
+            shader_err = FSL_ERR_SHADER_COMPILE_FAIL;
+    }
+
+    if (shader_err == FSL_ERR_SUCCESS)
+        LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
+                "Shaders Reloaded!\n");
+    else
+        LOGERROR(shader_err, FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
+                "Failed to Reload Shaders\n");
 }
 
 void super_debugger_button_click_func_cycle_chunk_renderer(fsl_ui_event event, void *data)

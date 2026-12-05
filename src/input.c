@@ -1,16 +1,12 @@
-#include "deps/fossil/common/diagnostics.h"
 #include "deps/fossil/input/input.h"
 #include "deps/fossil/logger/logger.h"
 #include "deps/fossil/math/math.h"
-#include "deps/fossil/shaders/shaders.h"
-#include "deps/fossil/shaders/shader_types.h"
 
 #include "chunking/chunking.h"
 #include "gui/gui_menus.h"
 #include "settings/settings.h"
 
 #include "h/main.h"
-#include "h/assets.h"
 #include "h/input.h"
 #include "h/player.h"
 #include "h/world.h"
@@ -48,7 +44,6 @@ fsl_key_bind bind_toggle_perspective = {0};
 fsl_key_bind bind_toggle_fullscreen = {0};
 fsl_key_bind bind_zoom = {0};
 fsl_key_bind bind_toggle_flashlight = {0};
-fsl_key_bind bind_reload_shaders = {0};
 
 /* ---- debug & menu -------------------------------------------------------- */
 
@@ -125,12 +120,10 @@ void input_init(void)
     bind_down = fsl_key_bind_init(FSL_KEY_DOWN, 0, 0, 0, 0);
     bind_up = fsl_key_bind_init(FSL_KEY_UP, 0, 0, 0, 0);
     bind_toggle_super_debug = fsl_key_bind_init(FSL_KEY_TAB, 0, 0, 0, 0);
-    bind_reload_shaders = fsl_key_bind_init(FSL_KEY_L, 0, FSL_CONTROL_LEFT, 0, 0);
 }
 
 void input_update(hhc_player *p)
 {
-    u32 shader_err = FSL_ERR_SUCCESS;
     u32 i = 0;
     f64 px = 0.0;
     f64 nx = 0.0;
@@ -323,22 +316,6 @@ void input_update(hhc_player *p)
         fsl_request_screenshot();
 
     /* ---- debug ----------------------------------------------------------- */
-
-    if (fsl_is_key_press(bind_reload_shaders))
-    {
-        for (i = 0; i < SHADER_COUNT; ++i)
-        {
-            if (fsl_shader_program_init(&hhc_shader_buf[i]) != FSL_ERR_SUCCESS)
-                shader_err = FSL_ERR_SHADER_COMPILE_FAIL;
-        }
-
-        if (shader_err == FSL_ERR_SUCCESS)
-            LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                    "Shaders Reloaded!\n");
-        else
-            LOGERROR(shader_err, FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                    "Failed to Reload Shaders\n");
-    }
 
     if (fsl_is_key_press(bind_toggle_super_debug))
     {
