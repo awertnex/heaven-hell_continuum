@@ -42,7 +42,6 @@ extern fsl_key_bind bind_toggle_perspective;
 /* extern fsl_key_bind bind_toggle_fullscreen; */
 extern fsl_key_bind bind_zoom;
 extern fsl_key_bind bind_toggle_flashlight;
-extern fsl_key_bind bind_reload_shaders;
 
 /* ---- debug --------------------------------------------------------------- */
 

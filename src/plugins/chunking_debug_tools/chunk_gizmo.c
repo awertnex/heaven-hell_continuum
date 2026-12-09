@@ -174,7 +174,7 @@ u32 chunk_gizmo_init_internal(fsl_len chunk_count)
     fsl_ui_element_scale_set(&ui_element_gizmo[UI_ELEMENT_CONTAINER_TOGGLE_LEGEND],
             settings.gui_scale, settings.gui_scale);
     fsl_ui_element_alignment_set(&ui_element_gizmo[UI_ELEMENT_CONTAINER_TOGGLE_LEGEND], 0, 0);
-    fsl_ui_element_callback_set(&ui_element_gizmo[UI_ELEMENT_CONTAINER_TOGGLE_LEGEND],
+    fsl_ui_element_event_callback_set(&ui_element_gizmo[UI_ELEMENT_CONTAINER_TOGGLE_LEGEND],
             FSL_UI_EVENT_TYPE_CLICK, chunk_debug_container_gizmo_click_func, NULL);
     fsl_ui_element_attach(&ui_element_gizmo[UI_ELEMENT_CONTAINER_GIZMO],
             &ui_element_gizmo[UI_ELEMENT_CONTAINER_TOGGLE_LEGEND]);

@@ -40,17 +40,17 @@ void super_debugger_init(v2i32 render_size)
     /* element: panel: config */
     fsl_ui_element_init(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_ELEMENT_TYPE_PANEL);
-    fsl_ui_element_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
+    fsl_ui_element_event_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_EVENT_TYPE_ENTER, super_debugger_panel_enter_func, NULL);
-    fsl_ui_element_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
+    fsl_ui_element_event_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_EVENT_TYPE_LEAVE, super_debugger_panel_leave_func, NULL);
 
     /* element: panel: logger */
     fsl_ui_element_init(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
             FSL_UI_ELEMENT_TYPE_PANEL);
-    fsl_ui_element_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
+    fsl_ui_element_event_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
             FSL_UI_EVENT_TYPE_ENTER, super_debugger_panel_enter_func, NULL);
-    fsl_ui_element_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
+    fsl_ui_element_event_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
             FSL_UI_EVENT_TYPE_LEAVE, super_debugger_panel_leave_func, NULL);
 
     for (i = 0; i < UI_ELEMENT_SDB_PANEL_COUNT; ++i)
@@ -97,12 +97,12 @@ void super_debugger_button_init_func(fsl_ui_element *button, fsl_ui_element *par
     fsl_ui_element_init(button, FSL_UI_ELEMENT_TYPE_BUTTON);
     fsl_ui_element_texture_set(button, &fsl_texture_buf[FSL_TEXTURE_INDEX_BUTTON_ACTIVE]);
     fsl_ui_element_size_set(button, 0, 0, 32, 16);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_ENTER,
+    fsl_ui_element_event_callback_set(button, FSL_UI_EVENT_TYPE_ENTER,
             super_debugger_button_enter_func, NULL);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_LEAVE,
+    fsl_ui_element_event_callback_set(button, FSL_UI_EVENT_TYPE_LEAVE,
             super_debugger_button_leave_func, NULL);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_CLICK, click_func, NULL);
-    fsl_ui_element_callback_set(button, FSL_UI_EVENT_TYPE_RELEASE,
+    fsl_ui_element_event_callback_set(button, FSL_UI_EVENT_TYPE_CLICK, click_func, NULL);
+    fsl_ui_element_event_callback_set(button, FSL_UI_EVENT_TYPE_RELEASE,
             super_debugger_button_release_func, NULL);
 
     if (parent)

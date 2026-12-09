@@ -230,6 +230,6 @@ void world_update(hhc_player *p)
         chunking_update(p->ch, &p->ch_delta, p->hit);
     player_target_update(p);
 
-    fsl_projection_perspective_update(p->camera_hud, &p->camera_hud.projection, FALSE);
-    fsl_projection_perspective_update(p->camera_ui, &p->camera_ui.projection, FALSE);
+    fsl_projection_perspective_update(p->camera_hud, &p->camera_hud.projection);
+    fsl_projection_perspective_update(p->camera_ui, &p->camera_ui.projection);
 }
