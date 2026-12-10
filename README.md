@@ -1,4 +1,4 @@
-# Heaven/Hell Continuum - v0.5.0-dev
+# Heaven/Hell Continuum - v0.6.0-beta
 
 **a voxel game/engine in C99, with minimal dependencies if any.**
 

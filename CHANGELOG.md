@@ -12,7 +12,7 @@ and this project adheres to
    `v0.5.0-dev`, with some modification: changelogs start as lower-case,
    change headers are level 4 instead of level 3.
 
-## unreleased
+## [0.6.0-beta] 2026-12-10
 
 #### achievements
 - first working version of the continuum. (complete)
@@ -54,6 +54,8 @@ and this project adheres to
   visibility and menu drawing.
 
 #### security
+- UI element labels are delayed by 1 frame, it's more apparent when resizing the
+  window. (engine bug, not game bug)
 - chunk lighting sometimes dips to darkness for a frame when chunks are
   modified.
 - sometimes chunks are missing meshes, you can place a block in them or break a
