@@ -31,7 +31,7 @@ and this project adheres to
 - add screen-space ambient occlusion. (toggled via super-debugger)
 
 #### changed
-- update engine version to v0.23.1-beta.
+- update engine version to v0.24.0-beta.
 - change terrain noise sampling to be cached per axis.
 - `hhc_chunk.mesh` is now a mesh pointer so it can be allocated and managed by a
   `chunk_draw` when there's mesh data.

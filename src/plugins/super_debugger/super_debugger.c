@@ -40,6 +40,9 @@ void super_debugger_init(v2i32 render_size)
     /* element: panel: config */
     fsl_ui_element_init(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_ELEMENT_TYPE_PANEL);
+    fsl_ui_element_position_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
+            0, 0, SET_MARGIN, SET_MARGIN, 0, 0);
+    fsl_ui_element_alignment_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG], -1, -1);
     fsl_ui_element_event_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
             FSL_UI_EVENT_TYPE_ENTER, super_debugger_panel_enter_func, NULL);
     fsl_ui_element_event_callback_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
@@ -124,10 +127,7 @@ void super_debugger_update(v2i32 render_size)
     i32 i = 0;
 
     /* element: panel: config */
-    fsl_ui_element_position_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG],
-            0, 0, SET_MARGIN, SET_MARGIN, 0, 0);
     super_debugger_panel_config_height_set(core.debug.logger);
-    fsl_ui_element_alignment_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_CONFIG], -1, -1);
 
     /* element: panel: logger */
     fsl_ui_element_position_set(&ui_element_sdb_panel[UI_ELEMENT_SDB_PANEL_LOGGER],
@@ -264,6 +264,6 @@ void super_debugger_panel_config_height_set(b8 logger_panel_is_visible)
 
 void super_debugger_logger_scroll(i32 delta)
 {
-    logger_scroll_pos =
-        fsl_clamp_i32(logger_scroll_pos + delta * SET_CONSOLE_SCROLL_SPEED, 0, fsl_log_core.cursor);
+    logger_scroll_pos = fsl_clamp_i32(logger_scroll_pos + delta * SET_CONSOLE_SCROLL_SPEED,
+            0, fsl_log_core.cursor);
 }

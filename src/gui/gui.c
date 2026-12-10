@@ -75,12 +75,13 @@ u32 gui_init(v2i32 render_size)
     /* element: crosshair */
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
             FSL_UI_ELEMENT_TYPE_SPRITE);
+    fsl_ui_element_flags_add(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
+            FSL_FLAG_UI_CENTER_X | FSL_FLAG_UI_CENTER_Y);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
             &hhc_texture_buf[TEXTURE_CROSSHAIR]);
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 16, 16);
     fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0, 8, 8);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR], 0, 0);
-    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_CROSSHAIR]);
 
     /* element: hotbar */
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_HOTBAR],
@@ -90,7 +91,6 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
     fsl_ui_element_size_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 0, 169, 16);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR], 0, 1);
-    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR]);
 
     /* element: hotbar selected */
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
@@ -102,11 +102,12 @@ u32 gui_init(v2i32 render_size)
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED], -1, -1);
     fsl_ui_element_attach(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             &ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
-    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED]);
 
     /* element: container inventory survival */
     fsl_ui_element_init(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             FSL_UI_ELEMENT_TYPE_SPRITE);
+    fsl_ui_element_flags_add(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
+            FSL_FLAG_UI_CENTER_X | FSL_FLAG_UI_CENTER_Y);
     fsl_ui_element_texture_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             &hhc_texture_buf[TEXTURE_CONTAINER_INVENTORY_SURVIVAL]);
     fsl_ui_element_uv_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
@@ -115,11 +116,9 @@ u32 gui_init(v2i32 render_size)
             0, 0, 177, 177);
     fsl_ui_element_alignment_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
             0, 0);
-    fsl_ui_element_bake(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL]);
 
     gui_menus_init();
     gui_update(render_size);
-    gui_bake();
 
     *GAME_ERR = FSL_ERR_SUCCESS;
     return *GAME_ERR;
@@ -132,20 +131,10 @@ cleanup:
 
 void gui_update(v2i32 render_size)
 {
-    /* element: crosshair */
-    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_CROSSHAIR],
-            render_size.x / 2, render_size.y / 2, 0, 0, 0, 0);
-
-    /* element: hotbar */
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR],
             render_size.x / 2, render_size.y, 0, 0, 0, -4);
-
     fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_HOTBAR_SELECTED],
             0, 0, 0, 0, settings.hotbar_slot_selected * 17 - 1, -1);
-
-    /* element: container inventory survival */
-    fsl_ui_element_position_set(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL],
-            render_size.x / 2, render_size.y / 2, 0, 0, 0, 0);
 
     if (settings.flag.gui_scale_dirty)
         gui_bake();
@@ -157,14 +146,8 @@ void gui_update(v2i32 render_size)
 void gui_bake(void)
 {
     u32 i = 0;
-
     for (i = 0; i < UI_ELEMENT_COUNT; ++i)
-    {
-        fsl_ui_element_scale_set(&ui_element_sprite[i],
-                settings.gui_scale, settings.gui_scale);
-        fsl_ui_element_bake(&ui_element_sprite[i]);
-    }
-
+        fsl_ui_element_scale_set(&ui_element_sprite[i], settings.gui_scale, settings.gui_scale);
     gui_menus_bake();
 }
 

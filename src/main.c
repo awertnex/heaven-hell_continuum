@@ -89,11 +89,7 @@ static void callback_framebuffer_size(i32 size_x, i32 size_y)
         fsl_fbo_realloc(&hhc_fbo_buf[i], render->size.x, render->size.y);
     g_buffer_init(&g_buf, render->size.x, render->size.y);
 
-    gui_update(render->size);
-    gui_bake();
-    super_debugger_update(render->size);
-    super_debugger_bake();
-    chunk_debug_chunk_gizmo_ui_bake();
+    chunk_debug_chunk_gizmo_ui_update();
 }
 
 static void callback_key(GLFWwindow *window, int key, int scancode, int action, int mods)
@@ -102,12 +98,12 @@ static void callback_key(GLFWwindow *window, int key, int scancode, int action, 
     (void)scancode;
     (void)mods;
 
-#if GAME_RELEASE_BUILD
-    (void)key;
-    (void)action;
-#elif MODE_INTERNAL_FAST_QUIT
+#if !GAME_RELEASE_BUILD && MODE_INTERNAL_FAST_QUIT
     if (key == GLFW_KEY_Q && action == GLFW_PRESS)
         fsl_request_engine_close();
+#else
+    (void)key;
+    (void)action;
 #endif /* GAME_RELEASE_BUILD */
 }
 
@@ -407,7 +403,7 @@ static void draw_hud(void)
         settings.fps = 1 / render->time_delta_f;
 
     if (!core.flag.hud || !core.flag.world_loaded)
-        goto skip_hud_draw;
+        return;
 
     if (!core.flag.debug)
         fsl_ui_element_draw(&ui_element_sprite[UI_ELEMENT_CROSSHAIR]);
@@ -426,35 +422,6 @@ static void draw_hud(void)
             gui_draw_ui_item(player.hotbar_slots[i].id,
                     item_bar_item_stride, 4.0f * scale, render->size);
         }
-    }
-
-skip_hud_draw:
-
-    /* ---- draw GUI menus -------------------------------------------------- */
-
-    fsl_ui_start(FALSE);
-
-    switch (gui_menu_id_get())
-    {
-        case MENU_ID_TITLE:
-            gui_menu_title_draw();
-            break;
-
-        case MENU_ID_SETTINGS:
-            gui_menu_settings_draw();
-            break;
-
-        case MENU_ID_PAUSE:
-            gui_menu_pause_draw();
-            break;
-
-        case MENU_ID_INVENTORY:
-            if (core.flag.hud)
-                fsl_ui_element_draw(&ui_element_sprite[UI_ELEMENT_CONTAINER_INVENTORY_SURVIVAL]);
-            break;
-
-        default:
-            break;
     }
 }
 
@@ -711,6 +678,9 @@ static void draw_menus(void)
     fsl_ui_start(TRUE);
     draw_hud();
 
+    fsl_ui_start(FALSE);
+    gui_menus_draw();
+
     /* ---- draw debug info ------------------------------------------------- */
 
     if (core.debug.chunk_gizmo)
@@ -956,7 +926,6 @@ int main(int argc, char **argv)
 #ifndef HHC_RELEASE_BUILD
     LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
             "DEBUG BUILD\n");
-
 #endif /* HHC_RELEASE_BUILD */
 
     if (settings_init() != FSL_ERR_SUCCESS)
@@ -964,7 +933,6 @@ int main(int argc, char **argv)
 
     /* ---- set mouse input ------------------------------------------------- */
 
-    glfwSetInputMode(render->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     if (glfwRawMouseMotionSupported())
     {
         glfwSetInputMode(render->window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
