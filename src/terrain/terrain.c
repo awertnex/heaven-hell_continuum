@@ -1,227 +1,184 @@
 #include "deps/fossil/math/math.h"
-#include "deps/fossil/math/vector.h"
-
-#include "../chunking/chunking.h"
+#include "deps/fossil/plugins/fsl_native/torus_noise/torus_noise.h"
+#include "deps/fossil/plugins/fsl_native/torus_noise/torus_sample.h"
 
 #include "../h/world.h"
 
+#include "biome.h"
 #include "terrain.h"
-#include "perlin_noise.h"
 
-#include <math.h>
-
-#define TERRAIN_SEA_LEVEL           0
-#define TERRAIN_CAVE_LEVEL          (WORLD_RADIUS_VERTICAL / 2)
-#define TERRAIN_SQUISH_MAGNITUDE    0.03f
+#include <stdio.h>
 
 #define TERRAIN_SEED_DEFAULT 0
 
-terrain terrain_land(v3i32 coordinates)
+/* terrain shape */
+#define FREQ_CONTINENTAL    (1.0 / 1033.0)
+#define FREQ_REGIONAL       (1.0 / 250.0)
+#define FREQ_LOCAL          (1.0 / 109.0)
+#define FREQ_DETAIL         (1.0 / 16.0)
+
+#define BIOME_NOISE_TEMPERATURE_FREQUENCY   (1.0 / 326.0)
+#define BIOME_NOISE_HUMIDITY_FREQUENCY      (1.0 / 726.0)
+#define BIOME_NOISE_EXTREMITY_FREQUENCY     (1.0 / 953.34)
+#define BIOME_NOISE_ROUGHNESS_FREQUENCY     (1.0 / 368.2)
+#define BIOME_NOISE_LIFE_FREQUENCY          (1.0 / 443.04)
+
+static hhc_terrain_noise_spec terrain_spec = {0};
+
+void terrain_init(void)
 {
-    v2i32 coordinates_2d = {0};
-    f32 crush = 0.0f;
-    f32 mountains = 0.0f;
-    f32 peaks = 0.0f;
-    f32 hills = 0.0f;
-    f32 ridges = 0.0f;
-    f32 elevation = 0.0f;
-    f32 influence = 0.0f;
-    f32 gathering = 0.0f;
-    f32 cave_frequency = 0.0f;
-    f32 cave_spaghetti = 0.0f;
-    f32 cave_features_big = 0.0f;
-    f32 cave_features_small = 0.0f;
-    f32 cave_entrances = 0.0f;
-    f32 cave_level = 0.0f;
-    f32 biome_blend = 0.0f;
-    f32 land_final = 0.0f;
-    f32 cave_final = 0.0f;
-    terrain result = {0};
+    f64 coef = 2.0f / 3.0f;
 
-    coordinates.x += 7324;
-    coordinates.y -= 7272;
-    coordinates.z -= 30;
-    coordinates_2d.x = coordinates.x;
-    coordinates_2d.y = coordinates.y;
+    terrain_spec_set(TERRAIN_NOISE_CONTINENTAL, 1000.0, FREQ_CONTINENTAL, 0.0);
+    terrain_spec_set(TERRAIN_NOISE_REGIONAL, 200.0, FREQ_REGIONAL, 0.0);
+    terrain_spec_set(TERRAIN_NOISE_LOCAL, 50.0, FREQ_LOCAL, 0.0);
+    terrain_spec_set(TERRAIN_NOISE_DETAIL, 5.0, FREQ_DETAIL, 0.0);
 
-    crush = fabsf(((f32)(coordinates.z + TERRAIN_CAVE_LEVEL) / WORLD_DIAMETER_VERTICAL) + 0.4f) * 0.8f;
+    terrain_spec_set(TERRAIN_NOISE_COUNT + BIOME_NOISE_TEMPERATURE,
+            coef, BIOME_NOISE_TEMPERATURE_FREQUENCY, coef);
 
-    biome_blend = perlin_noise_2d(coordinates_2d, 15.0f, 1000.0f, world.seed + 7543);
+    terrain_spec_set(TERRAIN_NOISE_COUNT + BIOME_NOISE_HUMIDITY,
+            coef, BIOME_NOISE_HUMIDITY_FREQUENCY, coef);
 
-    /* ---- flow control ---------------------------------------------------- */
+    terrain_spec_set(TERRAIN_NOISE_COUNT + BIOME_NOISE_EXTREMITY,
+            coef, BIOME_NOISE_EXTREMITY_FREQUENCY, coef);
 
-    elevation = perlin_noise_2d(coordinates_2d, 1.0f, 129.0f, world.seed + 34723) + 0.5f;
-    elevation = fsl_clamp_f32(elevation, 0.0f, 1.0f);
-    influence = perlin_noise_2d(coordinates_2d, 1.0f, 53.0f, world.seed - 3792374) + 0.5f;
-    influence = fsl_clamp_f32(influence, 0.0f, 1.0f);
-    gathering = perlin_noise_2d(coordinates_2d, 0.5f, 133.0f, world.seed + 4777348);
+    terrain_spec_set(TERRAIN_NOISE_COUNT + BIOME_NOISE_ROUGHNESS,
+            coef, BIOME_NOISE_ROUGHNESS_FREQUENCY, coef);
 
-    /* ---- land shape ------------------------------------------------------ */
+    terrain_spec_set(TERRAIN_NOISE_COUNT + BIOME_NOISE_LIFE,
+            coef, BIOME_NOISE_LIFE_FREQUENCY, coef);
 
-    mountains = perlin_noise_2d_ex(coordinates_2d, 250.0f, 255.0f, 3, 0.8f, 0.8f, world.seed + 3877334);
-    peaks = expf(-perlin_noise_2d(coordinates_2d, 8.0f, 148.0f, world.seed - 93498));
-    hills = perlin_noise_2d(coordinates_2d, 30.0f, 41.0f, world.seed - 2273);
-    ridges = perlin_noise_2d(coordinates_2d, 10.0f, 12.0f + gathering, world.seed + 8579888);
+    terrain_spec.biome[BIOME_STONE] = biome_init("Stone",
+            32.033, 12.030, 0.334, 0.847, 0.000, 8.009, BLOCK_STONE);
 
-    /* ---- caves ----------------------------------------------------------- */
+    terrain_spec.biome[BIOME_HILLS] = biome_init("Hills",
+            27.390, 39.100, 0.611, 0.520, 0.000, 50.000, BLOCK_GRASS);
 
-    cave_frequency = perlin_noise_3d_ex(coordinates, 1.0f, 208.0f, 2, 0.8f, 0.8f, world.seed + 45829);
-    cave_spaghetti = perlin_noise_3d(coordinates, 1.0f, 22.0f, world.seed + 263623);
-    cave_features_big = perlin_noise_3d_ex(coordinates, 0.1f, 190.0f, 3, 0.7f, 0.5f, world.seed + 387473899) + 0.04f;
-    cave_features_small = perlin_noise_3d_ex(coordinates, 1.0f, 20.0f, 3, 0.7f, 0.75f, world.seed + 34326);
-    cave_entrances = perlin_noise_3d(coordinates, 1.0f, 55.0f, world.seed - 3742339);
-    cave_entrances *= perlin_noise_3d(coordinates, 1.0f, 43.0f, world.seed - 57485);
+    terrain_spec.biome[BIOME_SANDSTORM] = biome_init("Sandstorm",
+            44.557, 0.203, 0.428, 0.200, 0.000, 5.300, BLOCK_SAND);
 
-    /* ---- land_final ------------------------------------------------------ */
+    terrain_spec.biome[BIOME_DECAYING_LANDS] = biome_init("Decaying Lands",
+            -7.163, 17.040, 0.900, 0.953, 0.000, 2.008, BLOCK_BLOOD);
 
-    land_final += mountains * elevation;
-    land_final += peaks;
-    land_final += hills * elevation;
-    land_final += ridges * influence * influence;
-
-    cave_final = cave_spaghetti + cave_frequency + cave_features_big + cave_features_small;
-    cave_level = land_final - 8.0f;
-
-    /* ---- biome construction ---------------------------------------------- */
-
-    if (biome_blend > 0.0f)
-    {
-        result.biome = BIOME_HILLS;
-        result.block_id = BLOCK_GRASS;
-    }
-    else
-    {
-        result.biome = BIOME_SANDSTORM;
-        result.block_id = BLOCK_SAND;
-    }
-
-    if (cave_level > (f32)coordinates.z)
-    {
-        result.block_id = BLOCK_STONE;
-        if (cave_final > crush)
-            result.block_id = 0;
-    }
-
-    if (land_final < (f32)coordinates.z || cave_entrances > 0.22f)
-        result.block_id = 0;
-
-    return result;
+    terrain_spec.biome[BIOME_JUNGLE] = biome_init("Jungle",
+            32.270, 46.290, 0.430, 0.780, 0.000, 136.445, BLOCK_DIRT);
 }
 
-terrain terrain_decaying_lands(v3i32 coordinates)
+void terrain_spec_set(hhc_terrain_noise_index noise_index, f64 amp, f64 freq, f64 post_offset)
 {
-    v2i32 coordinates_2d = {0};
-    f32 crush = 0.0f;
-    f32 mountains = 0.0f;
-    f32 ridges = 0.0f;
-    f32 gathering = 0.0f;
-    f32 cave_frequency = 0.0f;
-    f32 cave_spaghetti = 0.0f;
-    f32 cave_features_big = 0.0f;
-    f32 cave_features_small = 0.0f;
-    f32 cave_level = 0.0f;
-    f32 land_final = 0.0f;
-    f32 cave_final = 0.0f;
-    terrain result = {0};
-
-    coordinates.x += 7324;
-    coordinates.y -= 7272;
-    coordinates.z += 30;
-    coordinates_2d.x = coordinates.x;
-    coordinates_2d.y = coordinates.y;
-
-    crush = fabsf((((f32)coordinates.z - (WORLD_RADIUS_VERTICAL / 2)) / WORLD_RADIUS_VERTICAL) + 0.4f) * 0.8f;
-
-    gathering = perlin_noise_2d(coordinates_2d, 0.2f, 22.5f, world.seed + 75489);
-
-    mountains = perlin_noise_2d_ex(coordinates_2d, 170.0f, 255.0f, 3, 0.8f, 0.8f, world.seed + 9584);
-    ridges = perlin_noise_2d(coordinates_2d, 3.0f, 19.0f + gathering, world.seed - 5873956);
-
-    cave_frequency = perlin_noise_3d_ex(coordinates, 1.0f, 208.0f, 2, 0.8f, 0.8f, world.seed + 57394);
-    cave_spaghetti = perlin_noise_3d(coordinates, 1.0f, 22.0f, world.seed + 377779623);
-    cave_features_big = perlin_noise_3d_ex(coordinates, 0.1f, 190.0f, 3, 0.7f, 0.5f, world.seed + 7923847) + 0.04f;
-    cave_features_small = perlin_noise_3d_ex(coordinates, 1.0f, 20.0f, 3, 0.7f, 0.75f, world.seed + 87722234);
-
-    land_final = mountains + ridges;
-    cave_final = cave_spaghetti + cave_frequency + cave_features_big + cave_features_small;
-    cave_level = land_final - 8.0f;
-
-    result.biome = BIOME_DECAYING_LANDS;
-    result.block_id = BLOCK_GRASS;
-
-    if (cave_level > (f32)coordinates.z)
-        result.block_id = BLOCK_STONE;
-
-    if (land_final < (f32)coordinates.z || cave_final > crush)
-        result.block_id = 0;
-
-    result.cost = CHUNK_WORK_COST_GENERATE_NON_AIR;
-    return result;
+    terrain_spec.amp[noise_index] = amp;
+    terrain_spec.freq[noise_index] = freq;
+    terrain_spec.post_offset[noise_index] = post_offset;
 }
 
-terrain terrain_biome_blend_test(v3i32 coordinates)
+chunk_work_cost sampler_noise_axis_update_2d(fsl_torus_sampler_context *ctx, u8 axis)
 {
-    v2i32 coordinates_2d = {0};
-    v3i32 coordinates_shifted = coordinates;
-    f32 crush = 0.0f;
-    f32 squish = 0.0f;
-    f32 biome_hills_mountains = 0.0f;
-    f32 biome_sandstorm_mountains = 0.0f;
-    f32 biome_decaying_lands_caves = 0.0f;
-    f32 biome_rocks_mountains = 0.0f;
-    f32 biome_hills = 0.0f;
-    f32 biome_sandstorm = 0.0f;
-    f32 biome_decaying_lands = 0.0f;
-    f32 biome_rocks = 0.0f;
-    f32 biome_blend = 0.0f;
-    f32 land_final = 0.0f;
-    terrain result = {0};
+    u32 i = 0;
+    u32 j = 0;
+    u64 noise_count = ctx->sampler->torus_buf.noise_len;
+    u32 sample_count = ctx->sample_count;
+    fsl_torus_sample *sample_src_buf = NULL;
 
-    coordinates_2d.x = coordinates.x;
-    coordinates_2d.y = coordinates.y;
-    coordinates_shifted.z *= 1.5f;
-    crush = fabsf((f32)(coordinates.z + TERRAIN_CAVE_LEVEL) / WORLD_DIAMETER_VERTICAL);
-    squish = (f32)coordinates.z * TERRAIN_SQUISH_MAGNITUDE;
-
-    biome_hills_mountains = perlin_noise_2d_ex(coordinates_2d, 200.0f, 255.0f, 3, 0.6f, 0.4f, world.seed + 347);
-    biome_sandstorm_mountains = perlin_noise_2d_ex(coordinates_2d, 20.0f, 60.0f, 3, 0.9f, 0.8f, world.seed + 3470);
-    biome_decaying_lands_caves = perlin_noise_3d(coordinates_shifted, 20.0f, 100.0f, world.seed - 34729222) - 3.0f;
-    biome_decaying_lands_caves += perlin_noise_3d_ex(coordinates_shifted, 20.0f, 50.0f, 3, 0.8f, 0.5f, world.seed - 349222) - 1.5f;
-    biome_rocks_mountains = perlin_noise_2d_ex(coordinates_2d, 20.0f, 33.0f, 3, 0.9f, 0.7f, world.seed + 357644);
-
-    biome_hills = perlin_noise_2d(coordinates_2d, 1.0f, 20.0f, world.seed + 374744);
-    biome_sandstorm = perlin_noise_2d(coordinates_2d, 1.0f, 20.0f, world.seed + 3747440);
-    biome_decaying_lands = perlin_noise_3d_ex(coordinates_shifted, 1.0f, 47.3f, 3, 0.5f, 0.38f, world.seed + 6787888);
-    biome_decaying_lands += perlin_noise_3d(coordinates, 1.0f, 60.0f, world.seed + 374262287);
-    biome_decaying_lands += squish;
-    biome_rocks = perlin_noise_2d(coordinates_2d, 0.3f, 20.0f, world.seed + 32742383);
-
-    biome_blend = biome_hills + biome_sandstorm + biome_decaying_lands + biome_rocks;
-    biome_blend = fsl_lerp_f32(0.0f, 1.0f, biome_blend);
-    land_final = (biome_hills_mountains + biome_sandstorm_mountains + biome_decaying_lands) * biome_blend;
-
-    result.biome = BIOME_HILLS;
-    result.block_id = BLOCK_GRASS;
-
-    if (biome_sandstorm > biome_hills + biome_decaying_lands)
+    for (i = 0; i < noise_count; ++i)
     {
-        result.biome = BIOME_SANDSTORM;
-        result.block_id = BLOCK_SAND;
+        sample_src_buf = &ctx->sampler->torus_buf.sample_src_buf[i * sample_count];
+        for (j = 0; j < sample_count; ++j)
+        {
+            fsl_torus_sample_axis_init(&sample_src_buf[j], axis,
+                    *ctx->pos[j][axis], terrain_spec.freq[i]);
+        }
     }
 
-    if (biome_decaying_lands > biome_sandstorm)
+    return CHUNK_WORK_COST_GENERATE_NOISE_INIT * noise_count * sample_count;
+}
+
+chunk_work_cost sampler_noise_bake(fsl_torus_sampler_context *ctx)
+{
+    u64 i = 0;
+    u64 j = 0;
+    fsl_torus_buffer *noise_buf = &ctx->sampler->torus_buf;
+    u64 noise_count = noise_buf->noise_len;
+    u64 sample_count = ctx->sample_count;
+    fsl_torus_sample *sample_src_buf = NULL;
+    f64 *sample_dst_buf = NULL;
+    f64 *noise_dst_buf = noise_buf->noise_dst_buf;
+    f64 *t = ctx->t;
+
+    for (i = 0; i < noise_count; ++i)
     {
-        result.biome = BIOME_DECAYING_LANDS;
-        result.block_id = BLOCK_BLOOD;
+        sample_src_buf = &noise_buf->sample_src_buf[i * sample_count];
+        sample_dst_buf = &noise_buf->sample_dst_buf[i * sample_count];
+        for (j = 0; j < sample_count; ++j)
+        {
+            sample_dst_buf[j] = fsl_torus_sample_make_2d(&sample_src_buf[j], terrain_spec.amp[i],
+                    world.seed + TERRAIN_SEED_DEFAULT + i * 10);
+        }
+
+        noise_dst_buf[i] =
+            ctx->torus_sample_lerp_func(sample_dst_buf, t) +
+            terrain_spec.post_offset[i];
     }
 
-    if (biome_rocks > biome_hills + biome_sandstorm + biome_decaying_lands)
+    for (i = TERRAIN_NOISE_COUNT; i < noise_count; ++i)
     {
-        result.block_id = BLOCK_STONE;
+        noise_dst_buf[i] = fsl_clamp_f64(noise_dst_buf[i], 0.0, 1.0);
     }
 
-    if (biome_decaying_lands > crush || biome_decaying_lands_caves > crush)
-        result.block_id = 0;
+    return CHUNK_WORK_COST_GENERATE_NOISE_SAMPLE_2D * noise_count * sample_count;
+}
 
-    return result;
+chunk_work_cost terrain_shape(hhc_terrain_sample *terrain, fsl_torus_sampler_context *ctx)
+{
+    chunk_work_cost cost = 0;
+    f64 *noise_dst_buf = ctx->sampler->torus_buf.noise_dst_buf;
+    hhc_terrain_sample noterrain = {0};
+    hhc_biome biome = {0};
+    f64 biome_score = 0.0;
+    f64 biome_best_score = 10000.0;
+    i32 biome_best_index = 0;
+    i32 i = 0;
+    f64 t = 0.0;
+
+    *terrain = noterrain;
+
+    for (i = 0; i < BIOME_NOISE_COUNT; ++i)
+        biome.spec[i] = noise_dst_buf[i + TERRAIN_NOISE_COUNT];
+
+    i = BIOME_COUNT;
+    while (i--)
+    {
+        biome_score = biome_score_get(biome, terrain_spec.biome[i]);
+        if (biome_score < biome_best_score)
+        {
+            biome_best_score = biome_score;
+            biome_best_index = i;
+        }
+    }
+
+    terrain->biome = biome_best_index;
+
+    t = 1.0 - noise_dst_buf[TERRAIN_NOISE_COUNT + BIOME_NOISE_TEMPERATURE];
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10);
+    terrain->value += noise_dst_buf[TERRAIN_NOISE_REGIONAL] * t;
+
+    t = noise_dst_buf[TERRAIN_NOISE_CONTINENTAL] / 1000.0 + 0.5;
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10);
+    terrain->value += noise_dst_buf[TERRAIN_NOISE_CONTINENTAL] * t;
+
+    t = noise_dst_buf[TERRAIN_NOISE_LOCAL] / 50.0 + 0.5;
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10);
+    terrain->value += (noise_dst_buf[TERRAIN_NOISE_LOCAL] + 25.0) * t;
+    terrain->value -= 25.0;
+
+    t = noise_dst_buf[TERRAIN_NOISE_COUNT + BIOME_NOISE_ROUGHNESS];
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    terrain->value += noise_dst_buf[TERRAIN_NOISE_DETAIL] * t;
+
+    if (ctx->pos_tab[0][2] < terrain->value)
+    {
+        terrain->block_id = terrain_spec.biome[biome_best_index].favorite_block;
+    }
+
+    return cost;
 }

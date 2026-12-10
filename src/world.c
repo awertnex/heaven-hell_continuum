@@ -1,19 +1,22 @@
 #include "deps/fossil/common/session.h"
 #include "deps/fossil/common/limits.h"
 #include "deps/fossil/assets/assets.h"
+#include "deps/fossil/file_io/file_io.h"
 #include "deps/fossil/logger/logger.h"
 #include "deps/fossil/math/math.h"
+#include "deps/fossil/memory/memory.h"
+#include "deps/fossil/physics/transform.h"
 #include "deps/fossil/string/string.h"
-
-#include "deps/fossil/h/dir.h"
-#include "deps/fossil/h/time.h"
+#include "deps/fossil/time/time.h"
 
 #include "chunking/chunking.h"
+#include "gui/gui_menus.h"
+#include "terrain/terrain.h"
 
+#include "h/config_internal.h"
 #include "h/common.h"
 #include "h/diagnostics.h"
 #include "h/dir.h"
-#include "h/gui.h"
 #include "h/main.h"
 #include "h/world.h"
 
@@ -25,28 +28,25 @@ world_info world = {0};
 
 u32 world_init(str *name, u64 seed, hhc_player *p)
 {
+    if (core.flag.world_loaded)
+        return *GAME_ERR;
+
     world_dir_init(name);
     if (*GAME_ERR != FSL_ERR_SUCCESS && *GAME_ERR != HHC_ERR_WORLD_EXISTS)
         return *GAME_ERR;
 
-    world_load(&world, name, seed);
-    if (*GAME_ERR != FSL_ERR_SUCCESS && *GAME_ERR != HHC_ERR_WORLD_EXISTS)
+    if (world_load(&world, name, seed) != FSL_ERR_SUCCESS)
         return *GAME_ERR;
 
-    if (chunking_init() != FSL_ERR_SUCCESS)
+    if (chunking_init(&p->ch_delta) != FSL_ERR_SUCCESS)
         return *GAME_ERR;
 
-    world.terrain_func = terrain_decaying_lands;
-
-    world.gravity = FSL_GRAVITY * 3.0f;
-
-    set_player_spawn(p, 0, 0, -86);
+    player_set_spawn(p, 8, 8, 8);
     player_spawn(p, TRUE);
 
     core.flag.hud = TRUE;
     core.flag.world_loaded = TRUE;
-    disable_cursor;
-    center_cursor;
+    gui_request_menu_open(MENU_ID_NONE);
 
     *GAME_ERR = FSL_ERR_SUCCESS;
     return *GAME_ERR;
@@ -61,7 +61,7 @@ u32 world_dir_init(const str *world_name)
     {
         LOGERROR(FSL_ERR_POINTER_NULL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                fsl_logger_stringf("%s\n", "World Name Cannot Be Empty"));
+                "World Name Cannot Be Empty\n");
         return *GAME_ERR;
     }
 
@@ -71,7 +71,7 @@ u32 world_dir_init(const str *world_name)
         return *GAME_ERR;
     }
 
-    if (fsl_is_dir_exists(FSL_SESSION.bin_root, TRUE) != FSL_ERR_SUCCESS)
+    if (fsl_dir_is_exists(FSL_SESSION.bin_root, TRUE) != FSL_ERR_SUCCESS)
     {
         LOGERROR(HHC_ERR_WORLD_CREATION_FAIL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
@@ -79,7 +79,7 @@ u32 world_dir_init(const str *world_name)
         return *GAME_ERR;
     }
 
-    if (fsl_is_dir_exists(GAME_DIR_NAME_WORLDS, TRUE) != FSL_ERR_SUCCESS)
+    if (fsl_dir_is_exists(GAME_DIR_NAME_WORLDS, TRUE) != FSL_ERR_SUCCESS)
     {
         LOGERROR(HHC_ERR_WORLD_CREATION_FAIL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
@@ -88,31 +88,33 @@ u32 world_dir_init(const str *world_name)
     }
 
     snprintf(string, FSL_PATH_CAP, GAME_DIR_NAME_WORLDS"%s", world_name);
-    fsl_check_slash(string);
-    fsl_normalize_slash(string);
+    fsl_slash_check(string);
+    fsl_slash_posix(string);
 
-    if (fsl_is_dir_exists(string, FALSE) == FSL_ERR_SUCCESS)
+    if (fsl_dir_is_exists(string, FALSE) == FSL_ERR_SUCCESS)
     {
         snprintf(world.path, FSL_PATH_CAP, "%s", string);
+        *GAME_ERR = HHC_ERR_WORLD_EXISTS;
         return *GAME_ERR;
     }
 
-    fsl_make_dir(string);
+    fsl_dir_make(string);
     snprintf(world.path, FSL_PATH_CAP, "%s", string);
 
-    LOGINFO(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
+    LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
             fsl_logger_stringf("Creating World Directories '%s'..\n", world.path));
 
     for (i = 0; i < DIR_WORLD_COUNT; ++i)
     {
         snprintf(string, FSL_PATH_CAP, "%s%s", world.path, DIR_WORLD[i]);
-        fsl_make_dir(string);
+        fsl_dir_make(string);
         if (*GAME_ERR != FSL_ERR_SUCCESS && *GAME_ERR != FSL_ERR_DIR_EXISTS)
             return *GAME_ERR;
     }
 
-    LOGINFO(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
+    LOGDEBUG(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
             fsl_logger_stringf("World Created '%s'\n", world_name));
+
     *GAME_ERR = FSL_ERR_SUCCESS;
     return *GAME_ERR;
 }
@@ -127,11 +129,11 @@ u32 world_load(world_info *world, const str *world_name, u64 seed)
     {
         LOGERROR(FSL_ERR_POINTER_NULL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                fsl_logger_stringf("%s\n", "Failed to Load World, World Name Empty"));
+                "Failed to Load World, World Name Empty\n");
         return *GAME_ERR;
     }
 
-    if (fsl_is_dir_exists(FSL_SESSION.bin_root, TRUE) != FSL_ERR_SUCCESS)
+    if (fsl_dir_is_exists(FSL_SESSION.bin_root, TRUE) != FSL_ERR_SUCCESS)
     {
         LOGERROR(HHC_ERR_WORLD_CREATION_FAIL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
@@ -139,22 +141,24 @@ u32 world_load(world_info *world, const str *world_name, u64 seed)
         return *GAME_ERR;
     }
 
-    if (fsl_is_dir_exists(GAME_DIR_NAME_WORLDS, TRUE) != FSL_ERR_SUCCESS)
+    if (fsl_dir_is_exists(GAME_DIR_NAME_WORLDS, TRUE) != FSL_ERR_SUCCESS)
     {
         LOGERROR(HHC_ERR_WORLD_CREATION_FAIL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
-                fsl_logger_stringf("Failed to Load World '%s', '"GAME_DIR_NAME_WORLDS"' Directory Not Found\n", world_name));
+                fsl_logger_stringf("Failed to Load World '%s', Directory '"GAME_DIR_NAME_WORLDS"' Not Found\n", world_name));
         return *GAME_ERR;
     }
 
     snprintf(string[0], FSL_PATH_CAP, GAME_DIR_NAME_WORLDS"%s", world_name);
-    if (fsl_is_dir_exists(string[0], TRUE) != FSL_ERR_SUCCESS)
+    if (fsl_dir_is_exists(string[0], TRUE) != FSL_ERR_SUCCESS)
     {
         LOGERROR(HHC_ERR_WORLD_CREATION_FAIL,
                 FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
                 fsl_logger_stringf("Failed to Load World '%s', World Not Found\n", world_name));
         return *GAME_ERR;
     }
+
+    terrain_init();
 
     /* ---- metadata i'll get back to, TODO: load other world metadata ------ */
 
@@ -166,22 +170,23 @@ u32 world_load(world_info *world, const str *world_name, u64 seed)
 
     /* ---- world seed ------------------------------------------------------ */
 
-    snprintf(string[0], FSL_PATH_CAP, GAME_DIR_NAME_WORLDS"%s/"GAME_FILE_NAME_WORLD_SEED, world_name);
-    if (fsl_is_file_exists(string[0], FALSE) == FSL_ERR_SUCCESS)
+    snprintf(string[0], FSL_PATH_CAP, GAME_DIR_NAME_WORLDS"%s/"GAME_FILE_NAME_WORLD_METADATA,
+            world_name);
+    if (fsl_file_is_exists(string[0], FALSE) == FSL_ERR_SUCCESS)
     {
-        file_len = fsl_get_file_contents(string[0], (void*)&file_contents, TRUE);
+        file_len = fsl_file_contents_get(string[0], (void*)&file_contents, TRUE);
         if (*GAME_ERR != FSL_ERR_SUCCESS || !file_contents)
             return *GAME_ERR;
-        fsl_convert_str_to_u64(file_contents, &seed);
+        fsl_str_to_u64(file_contents, &seed);
         fsl_mem_free((void*)&file_contents, file_len, "world_load().file_contents");
     }
     else
     {
         if (!seed)
-            seed = fsl_rand_u64(fsl_get_time_raw_nsec());
+            seed = fsl_rand_u64(fsl_time_raw_nsec_get());
 
-        fsl_convert_u64_to_str(string[1], FSL_ID_CAP, seed);
-        if (fsl_write_file(string[0], strlen(string[1]),
+        fsl_u64_to_str(string[1], FSL_ID_CAP, seed);
+        if (fsl_file_write(string[0], strlen(string[1]),
                     &string[1], TRUE, TRUE) != FSL_ERR_SUCCESS)
             return *GAME_ERR;
     }
@@ -190,15 +195,14 @@ u32 world_load(world_info *world, const str *world_name, u64 seed)
 
     /* ---- TODO: load the rest of world metadata --------------------------- */
 
-    world->tick_start = 7000;
+    world->tick_start = 12000;
     world->days = 0;
-    world->drag.x = WORLD_DRAG_AIR;
-    world->drag.y = WORLD_DRAG_AIR;
-    world->drag.z = WORLD_DRAG_AIR;
+
+    world->physics_material = fsl_physics_material_init(0.0, 0.0, 0.0,
+                WORLD_DRAG_AIR, WORLD_DRAG_AIR, WORLD_DRAG_AIR, 0.0);
+    world->gravity.z = -FSL_GRAVITY;
 
     /* ---- other stuff ----------------------------------------------------- */
-
-    core.debug.chunk_gizmo = TRUE;
 
     LOGINFO(FSL_FLAG_LOG_NO_VERBOSE | FSL_FLAG_LOG_CMD,
             fsl_logger_stringf("World Loaded '%s'\n", world_name));
@@ -212,24 +216,20 @@ void world_update(hhc_player *p)
     /* player camera shouldn't move when a menu is open,
      * so we pass this to the camera function.
      */
-    b8 should_the_mouse_move_the_3d_camera = !state_menu_depth && !core.flag.super_debug && !(p->flag & FLAG_PLAYER_DEAD);
+    b8 should_the_mouse_move_the_3d_camera = !gui_menu_id_get() && !core.flag.super_debug && !(p->flag & FLAG_PLAYER_DEAD);
 
     world.tick = world.tick_start + (u64)((f64)render->time * FSL_NSEC2SEC * WORLD_TICK_SPEED);
     world.days = world.tick / SET_DAY_TICKS_MAX;
 
-    if (state_menu_depth || core.flag.super_debug)
-        show_cursor;
-    else disable_cursor;
-
-    player_update(p, 1.0 - exp(-1.0 * (f64)render->time_delta * FSL_NSEC2SEC));
+    player_update(p, 1.0 - exp(-1.0 * render->time_delta_f));
     player_camera_movement_update(p, render->mouse_delta, should_the_mouse_move_the_3d_camera);
 
     if (MODE_INTERNAL_LOAD_CHUNKS &&
-            fsl_is_dir_exists(fsl_stringf("%s"GAME_DIR_WORLD_NAME_CHUNKS,
+            fsl_dir_is_exists(fsl_stringf("%s"GAME_DIR_WORLD_NAME_CHUNKS,
                     world.path), TRUE) == FSL_ERR_SUCCESS)
         chunking_update(p->ch, &p->ch_delta, p->hit);
     player_target_update(p);
 
-    fsl_projection_perspective_update(p->camera_hud, &p->camera_hud.projection, FALSE);
-    fsl_projection_perspective_update(p->camera_ui, &p->camera_ui.projection, FALSE);
+    fsl_projection_perspective_update(p->camera_hud, &p->camera_hud.projection);
+    fsl_projection_perspective_update(p->camera_ui, &p->camera_ui.projection);
 }

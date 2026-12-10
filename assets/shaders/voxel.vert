@@ -1,17 +1,93 @@
 #version 430 core
 
-layout (location = 0) in uint a_data;
-layout (location = 1) in uint a_pos;
-layout (location = 2) in vec3 a_location;
+#include "voxel_common.glsl.h"
 
-out uint vs_data;
-out vec3 vs_position;
+layout (location = 0) in uint a_data;
+layout (location = 1) in uint a_light;
+
+layout(std430, binding = 0) readonly buffer ssbo_texture_indices
+{
+    uint texture_buf[];
+};
+
+uniform mat4 mat_view;
+uniform mat4 mat_perspective;
+uniform vec3 block_world_offset;
+out vec4 pos;
+out vec2 uv;
+out vec3 normal;
+out vec4 pos_view;
+out vec3 normal_view;
+out flat uint texture_id;
+out float block_light;
+out float ao_weights[4];
+
+const vec3 pos_buf[4] = vec3[](
+        vec3(0.5, -0.5, -0.5),
+        vec3(0.5, -0.5, 0.5),
+        vec3(0.5, 0.5, 0.5),
+        vec3(0.5, 0.5, -0.5));
+vec3 pos_fixup = vec3(0.5, 0.5, 0.5);
+
+const vec2 uv_buf[4] = vec2[](
+        vec2(0.0, 1.0),
+        vec2(0.0, 0.0),
+        vec2(1.0, 0.0),
+        vec2(1.0, 1.0));
+
+vec3 normal_buf[BLOCK_FACES_MAX] = vec3[](
+        vec3(1.0, 0.0, 0.0),
+        vec3(-1.0, 0.0, 0.0),
+        vec3(0.0, 1.0, 0.0),
+        vec3(0.0, -1.0, 0.0),
+        vec3(0.0, 0.0, 1.0),
+        vec3(0.0, 0.0, -1.0));
+
+const mat3 orientation_tab[BLOCK_FACES_MAX] = mat3[](
+        mat3( /* px */
+            1.0, 0.0, 0.0,
+            0.0, 1.0, 0.0,
+            0.0, 0.0, 1.0),
+        mat3( /* nx */
+            -1.0, 0.0, 0.0,
+            0.0, -1.0, 0.0,
+            0.0, 0.0, 1.0),
+        mat3( /* py */
+            0.0, 1.0, 0.0,
+            -1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0),
+        mat3( /* ny */
+            0.0, -1.0, 0.0,
+            1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0),
+        mat3( /* pz */
+            0.0, 0.0, 1.0,
+            0.0, 1.0, 0.0,
+            -1.0, 0.0, 0.0),
+        mat3( /* nz */
+            0.0, 0.0, -1.0,
+            0.0, 1.0, 0.0,
+            1.0, 0.0, 0.0));
 
 void main()
 {
-    vs_data = a_data;
-    vs_position = a_location + vec3(
-            (a_pos >> 0) & 0xf,
-            (a_pos >> 4) & 0xf,
-            (a_pos >> 8) & 0xf);
+    mat3 mat_view_transpose = transpose(inverse(mat3(mat_view)));
+    uint quad_id = (a_data >> SHIFT_QUAD_ID) & MASK_QUAD_ID;
+    uint block_id = (a_data >> SHIFT_QUAD_TEXTURE_ID) & MASK_BLOCK_ID;
+    vec3 pos_voxel = block_world_offset + pos_fixup + vec3(
+            float((a_data >> SHIFT_QUAD_X) & MASK_QUAD_POS),
+            float((a_data >> SHIFT_QUAD_Y) & MASK_QUAD_POS),
+            float((a_data >> SHIFT_QUAD_Z) & MASK_QUAD_POS));
+
+    pos = vec4(pos_voxel + orientation_tab[quad_id] * pos_buf[gl_VertexID], 1.0);
+    uv = uv_buf[gl_VertexID];
+    normal = normal_buf[quad_id];
+
+    pos_view = mat_view * pos;
+    normal_view = mat_view_transpose * normal;
+
+    texture_id = texture_buf[block_id * BLOCK_FACES_MAX + quad_id];
+    block_light = float(a_light & MASK_BLOCK_LIGHT) / float(MASK_BLOCK_LIGHT);
+
+    gl_Position = mat_perspective * pos;
 }

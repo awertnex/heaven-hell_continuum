@@ -1,4 +1,4 @@
-/*!
+/**
  *  Copyright 2026 Lily Awertnex
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,10 +14,11 @@
  *  limitations under the License.
  */
 
-/*!
+/**
  *  @file api.h
  *
- *  @brief engine's API control/visibility.
+ *  @brief engine's API control/visibility and general cross-platform macro
+ *  definitions.
  */
 
 #ifndef FSL_API_H
@@ -25,9 +26,8 @@
 
 #if defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__) || defined(__MINGW32__)
 #   define FSL_PLATFORM_WIN
-#   define FSL_PLATFORM             "win"
+#   define FSL_PLATFORM             "windows"
 #   define FSL_FILE_NAME_LIB        "fossil.dll"
-#   define FSL_FILE_NAME_PLATFORM   "platform_win.c"
 #   define FSL_EXE                  ".exe"
 #   define FSL_RUNTIME_PATH         "%CD%"
 #   define FSL_SLASH_NATIVE         '\\'
@@ -44,7 +44,6 @@
 #   define FSL_PLATFORM_LINUX
 #   define FSL_PLATFORM             "linux"
 #   define FSL_FILE_NAME_LIB        "libfossil.so"
-#   define FSL_FILE_NAME_PLATFORM   "platform_linux.c"
 #   define FSL_EXE                  ""
 #   define FSL_RUNTIME_PATH         "$ORIGIN"
 #   define FSL_SLASH_NATIVE         '/'
@@ -56,9 +55,9 @@
 #endif /* FSL_PLATFORM */
 
 #if defined(FSL_PLATFORM_WIN)
-#   define FSLAPI __declspec(dllexport)
+#   define FSLAPI __declspec(dllexport) extern
 #else
-#   define FSLAPI __attribute__((visibility("default")))
+#   define FSLAPI __attribute__((visibility("default"))) extern
 #endif /* FSL_PLATFORM */
 
 #ifndef FSLAPI

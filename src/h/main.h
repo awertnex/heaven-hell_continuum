@@ -2,12 +2,17 @@
 #define HHC_H
 
 #include "deps/fossil/common/types.h"
-#include "deps/fossil/engine/engine.h"
 
-#include "common.h"
+#include "deps/fossil/engine/engine.h"
 
 struct hhc_core
 {
+    struct /* request */
+    {
+        b8 menu_back;
+        b8 world_load;
+    } request;
+
     struct /* flag */
     {
         b8 paused;
@@ -15,7 +20,6 @@ struct hhc_core
         b8 debug;
         b8 super_debug;
         b8 fullscreen;
-        b8 menu_open;
         b8 fps_cap;
         b8 world_loaded;
         b8 chunks_initialized;
@@ -23,44 +27,17 @@ struct hhc_core
 
     struct /* debug */
     {
+        b8 logger;
         b8 trans_blocks;
-        b8 chunk_bounds;
         b8 bounding_boxes;
+        b8 chunk_bounds;
         b8 chunk_gizmo;
+        b8 chunk_gizmo_legend;
         b8 chunk_scheduler_visualizer;
+        u32 chunk_draw_version;
     } debug;
+
 }; /* hhc_core */
-
-struct hhc_settings
-{
-    /* ---- internal -------------------------------------------------------- */
-
-    u32 fps;
-    f32 lerp_speed;
-    u32 chunk_buf_radius;
-    u32 chunk_buf_diameter;
-    u32 chunk_buf_layer;
-    u32 chunk_buf_volume;
-    u32 chunk_tab_center;
-
-    f64 reach_distance; /* player reach (arm length) */
-
-    /* ---- controls -------------------------------------------------------- */
-
-    f32 mouse_sensitivity;
-
-    /* ---- video ----------------------------------------------------------- */
-
-    u32 gui_scale;
-    f32 font_size;
-    u64 target_fps; /* in nanoseconds */
-
-    /* ---- graphics -------------------------------------------------------- */
-
-    f32 fov;
-    u32 render_distance;
-    b8 anti_aliasing;
-}; /* hhc_settings */
 
 struct hhc_uniform
 {
@@ -93,41 +70,62 @@ struct hhc_uniform
 
     struct /* gizmo */
     {
-        GLint color;
+        GLint ndc_scale;
     } gizmo;
 
     struct /* gizmo_chunk */
     {
-        GLint gizmo_offset;
         GLint render_size;
         GLint chunk_buf_diameter;
-        GLint mat_translation;
-        GLint mat_rotation;
-        GLint mat_orientation;
         GLint mat_projection;
         GLint camera_position;
-        GLint time;
     } gizmo_chunk;
 
     struct /* post_processing */
     {
+        GLint texture_world;
+        GLint texture_hud;
         GLint time;
     } post_processing;
 
     struct /* voxel */
     {
+        GLint mat_view;
         GLint mat_perspective;
-        GLint camera_position;
+        GLint block_world_offset;
         GLint sun_rotation;
         GLint sky_light;
         GLint moon_light;
         GLint chunk_position;
         GLint color;
         GLint opacity;
-        GLint flashlight_position;
-        GLint toggle_flashlight;
+        GLint camera_position;
+        GLint camera_far;
+        GLint camera_near;
         GLint render_distance;
+
+        struct /* spotlight */
+        {
+            GLint pos;
+            GLint direction;
+            GLint cutoff;
+            GLint feather_factor;
+            GLint intensity;
+        } spotlight;
+
     } voxel;
+
+    struct /* ssao */
+    {
+        GLint texture_world_pos;
+        GLint texture_world_normal;
+        GLint texture_world_albedo_specular;
+        GLint mat_projection;
+        GLint camera_far;
+        GLint camera_near;
+        GLint ssao_enable;
+        GLint time;
+    } ssao;
 
     struct /* bounding_box */
     {
@@ -139,10 +137,17 @@ struct hhc_uniform
 
 }; /* hhc_uniform */
 
+typedef struct hhc_spotlight
+{
+    v3f32 pos;
+    v3f32 direction;
+    f32 cutoff;
+    f32 feather_factor;
+    f32 intensity;
+} hhc_spotlight;
+
 extern fsl_render *render;
 extern struct hhc_core core;
-extern struct hhc_settings settings;
 extern struct hhc_uniform uniform;
-extern fsl_font *font[FONT_COUNT];
 
 #endif /* HHC_MAIN_H */

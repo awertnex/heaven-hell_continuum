@@ -1,33 +1,26 @@
 #version 430 core
 
-layout (location = 0) in vec2 a_pos;
-layout (location = 1) in vec2 a_tex_coords;
+layout (location = 0) in vec2 a_uv_pos;
+layout (location = 1) in vec2 a_uv_size;
+layout (location = 2) in vec2 a_pos;
+layout (location = 3) in vec2 a_size;
 
-layout (std140, binding = 0) uniform ubo_ndc_scale
-{
-    vec2 ndc_scale;
-};
+out vec2 uv;
 
-uniform ivec2 position;
-uniform ivec2 size;
-uniform ivec2 texture_size;
-uniform vec2 offset;
-uniform ivec2 alignment;
-out vec2 vs_tex_coords;
+const vec2 unit_quad_pos[4] = vec2[4](
+    vec2(0.0f, -1.0f),
+    vec2(0.0f, 0.0f),
+    vec2(1.0f, 0.0f),
+    vec2(1.0f, -1.0f));
+
+const vec2 unit_quad_uv[4] = vec2[4](
+    vec2(0.0f, 1.0f),
+    vec2(0.0f, 0.0f),
+    vec2(1.0f, 0.0f),
+    vec2(1.0f, 1.0));
 
 void main()
 {
-    vec2 texture_scale = vec2(size) / vec2(texture_size);
-    vec2 scale = vec2(size) * ndc_scale;
-
-    vec2 vs_position = vec2(position.x, -position.y) * ndc_scale;
-    vec2 vs_offset = vec2(-offset.x, offset.y) * ndc_scale * texture_scale;
-    vec2 vs_alignment = vec2(alignment.x, -alignment.y) * 0.5;
-
-    gl_Position =
-        vec4(-1.0, 1.0, 0.0, 0.0) +
-        vec4(vs_position + vs_offset, 0.0, 0.0) +
-        vec4((a_pos + vs_alignment) * scale, 0.0, 1.0);
-
-    vs_tex_coords = vec2(a_tex_coords.s, a_tex_coords.t);
+    gl_Position = vec4(unit_quad_pos[gl_VertexID] * a_size + a_pos, 0.0, 1.0);
+    uv = unit_quad_uv[gl_VertexID] * a_uv_size + a_uv_pos;
 }
