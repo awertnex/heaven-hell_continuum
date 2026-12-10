@@ -196,8 +196,6 @@ void gui_menus_init(void)
             FSL_UI_ELEMENT_TYPE_RECTANGLE);
     fsl_ui_element_flags_add(&ui_element_menu_title[UI_ELEMENT_MENU_TITLE_RECTANGLE_DIM],
             FSL_FLAG_UI_EXPAND_X | FSL_FLAG_UI_EXPAND_Y);
-    fsl_ui_element_size_set(&ui_element_menu_title[UI_ELEMENT_MENU_TITLE_RECTANGLE_DIM],
-            render->size.x, render->size.y, 0, 0);
     fsl_ui_element_tint_hex_set(&ui_element_menu_title[UI_ELEMENT_MENU_TITLE_RECTANGLE_DIM],
             0x131516ff);
 
@@ -218,17 +216,15 @@ void gui_menus_init(void)
     /* dim rectangle menu settings */
     fsl_ui_element_init(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM],
             FSL_UI_ELEMENT_TYPE_RECTANGLE);
-    fsl_ui_element_flags_add(&ui_element_menu_title[UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM],
+    fsl_ui_element_flags_add(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM],
             FSL_FLAG_UI_EXPAND_X | FSL_FLAG_UI_EXPAND_Y);
-    fsl_ui_element_size_set(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM],
-            render->size.x, render->size.y, 0, 0);
     fsl_ui_element_tint_hex_set(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_RECTANGLE_DIM],
             0x0000004c);
 
     /* container menu settings buttons */
     fsl_ui_element_init(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
             FSL_UI_ELEMENT_TYPE_CONTAINER);
-    fsl_ui_element_flags_add(&ui_element_menu_title[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
+    fsl_ui_element_flags_add(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
             FSL_FLAG_UI_CENTER_X | FSL_FLAG_UI_CENTER_Y);
     fsl_ui_element_position_set(&ui_element_menu_settings[UI_ELEMENT_MENU_SETTINGS_CONTAINER],
             render->size.x / 2, render->size.y / 2, 0, 0, 0, 0);
@@ -242,17 +238,15 @@ void gui_menus_init(void)
     /* dim rectangle menu pause */
     fsl_ui_element_init(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM],
             FSL_UI_ELEMENT_TYPE_RECTANGLE);
-    fsl_ui_element_flags_add(&ui_element_menu_title[UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM],
+    fsl_ui_element_flags_add(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM],
             FSL_FLAG_UI_EXPAND_X | FSL_FLAG_UI_EXPAND_Y);
-    fsl_ui_element_size_set(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM],
-            render->size.x, render->size.y, 0, 0);
     fsl_ui_element_tint_hex_set(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_RECTANGLE_DIM],
             0x0000004c);
 
     /* container menu pause buttons */
     fsl_ui_element_init(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_CONTAINER],
             FSL_UI_ELEMENT_TYPE_CONTAINER);
-    fsl_ui_element_flags_add(&ui_element_menu_title[UI_ELEMENT_MENU_PAUSE_CONTAINER],
+    fsl_ui_element_flags_add(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_CONTAINER],
             FSL_FLAG_UI_CENTER_X | FSL_FLAG_UI_CENTER_Y);
     fsl_ui_element_position_set(&ui_element_menu_pause[UI_ELEMENT_MENU_PAUSE_CONTAINER],
             render->size.x / 2, render->size.y / 2, 0, 0, 0, 0);
